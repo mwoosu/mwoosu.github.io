@@ -79,7 +79,7 @@ export default function Home() {
         <h2>관심사를 따라 읽기</h2>
         <div className="topic-list">
           {Object.entries(categoryLabels).map(([category, label], index) => (
-            <Link href={`/notes?category=${category}`} key={category}>
+            <Link href={`/notes#${category}`} key={category}>
               <span>{String(index + 1).padStart(2, '0')}</span>
               {label}
               <b>{String(categoryCounts[category] ?? 0).padStart(2, '0')}</b>

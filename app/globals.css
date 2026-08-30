@@ -186,16 +186,18 @@ body::before {
 }
 .archive-section { max-width: 1280px; margin: 0 auto; padding: 55px 74px 110px; }
 .filter-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 55px; }
-.filter-list a {
+.filter-list a, .filter-list button {
   padding: 9px 13px;
   border: 1px solid var(--line);
+  background: transparent;
   color: var(--muted);
   font: 700 10px ui-monospace, SFMono-Regular, monospace;
   letter-spacing: .05em;
+  cursor: pointer;
   transition: background .2s ease, color .2s ease;
 }
-.filter-list a span { margin-left: 7px; opacity: .6; }
-.filter-list a:hover, .filter-list a.active { background: var(--green); border-color: var(--green); color: white; }
+.filter-list a span, .filter-list button span { margin-left: 7px; opacity: .6; }
+.filter-list a:hover, .filter-list a.active, .filter-list button:hover, .filter-list button.active { background: var(--green); border-color: var(--green); color: white; }
 .archive-list { border-top: 1px solid var(--ink); }
 .archive-row {
   display: grid;
