@@ -1,26 +1,26 @@
 ---
-title: 논문을 읽고 남긴 세 문장
+title: example
 date: 2026-08-30
 category: paper-note
-description: 결론보다 오래 남은 질문을 짧게 기록했다.
+description: just test
 tags:
   - paper-reading
   - questions
 draft: false
 ---
 
-논문을 다 읽고도 모든 내용을 기억할 필요는 없다. 다음 생각으로 이어지는 문장 몇 개면 충분하다.
+test
 
-## 한 문장
+## title
 
-좋은 연구는 답을 크게 만드는 것보다 질문의 경계를 선명하게 만든다.
+contents
 
-> 무엇을 알아냈는가보다, 어디까지 알아냈는가를 먼저 본다.
+> quote
 
-## 남은 질문
+## question
 
-- 이 주장이 성립하지 않는 조건은 무엇일까?
-- 결과를 다르게 설명할 수 있는 변수는 없을까?
-- 내 연구에서 가장 작게 확인할 수 있는 실험은 무엇일까?
+- 1
+- 2
+- 3
 
-오늘은 답을 정리하는 대신, 다음에 다시 읽을 이유를 남겨 둔다.
+bye
