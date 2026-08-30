@@ -76,13 +76,6 @@ export function getPost(slug: string) {
   return getAllPosts().find((post) => post.slug === slug);
 }
 
-export function getCategoryCounts() {
-  return getAllPosts().reduce<Record<string, number>>((counts, post) => {
-    counts[post.category] = (counts[post.category] ?? 0) + 1;
-    return counts;
-  }, {});
-}
-
 export function formatPostDate(date: string, withYear = true) {
   if (!date) return '';
   return new Intl.DateTimeFormat('ko-KR', {

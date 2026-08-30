@@ -1,15 +1,10 @@
-import Link from 'next/link';
 import { siteConfig } from '../lib/site';
 
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <Link className="wordmark" href="/">
-        <span className="wordmark-mark">{siteConfig.shortName}</span>
-        <span>{siteConfig.name}</span>
-      </Link>
-      <p>Notes on research, papers, and everything in between.</p>
-      <p>© {new Date().getFullYear()} {siteConfig.author}</p>
+      <span>© {new Date().getFullYear()} {siteConfig.name}</span>
+      <a href={siteConfig.github} target="_blank" rel="noreferrer">github ↗</a>
     </footer>
   );
 }

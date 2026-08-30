@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!post) return {};
 
   return {
-    title: `${post.title} — mwoosu.fieldnotes`,
+    title: `${post.title} — mwoosu`,
     description: post.description,
     openGraph: {
       title: post.title,
@@ -34,46 +34,34 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   if (!post) notFound();
 
   const posts = getAllPosts();
-  const currentIndex = posts.findIndex((item) => item.slug === post.slug);
-  const nextPost = posts[currentIndex + 1];
-  const previousPost = posts[currentIndex - 1];
+  const index = posts.findIndex((item) => item.slug === post.slug);
+  const newer = posts[index - 1];
+  const older = posts[index + 1];
 
   return (
     <main>
       <SiteHeader />
       <article className="post-shell">
         <header className="post-header">
-          <Link className="back-link" href="/notes">← 모든 글</Link>
-          <p className="note-meta"><span>{post.categoryLabel}</span>{formatPostDate(post.date)} · {post.readingTime}분 읽기</p>
+          <Link className="back-link" href="/notes">← notes</Link>
+          <p className="post-meta">{formatPostDate(post.date)} · {post.categoryLabel.toLowerCase()} · {post.readingTime} min</p>
           <h1>{post.title}</h1>
-          <p className="post-description">{post.description}</p>
-          <div className="tag-list">{post.tags.map((tag) => <span key={tag}>#{tag}</span>)}</div>
+          <p>{post.description}</p>
         </header>
 
-        {post.paper && (
+        {post.paper?.title && (
           <aside className="paper-info">
-            <p>THIS NOTE IS ABOUT</p>
             <strong>{post.paper.title}</strong>
-            <span>{post.paper.authors}</span>
-            <span>{[post.paper.venue, post.paper.year].filter(Boolean).join(' · ')}</span>
-            {post.paper.url && <a href={post.paper.url} target="_blank" rel="noreferrer">원문 보기 ↗</a>}
+            <span>{[post.paper.authors, post.paper.venue, post.paper.year].filter(Boolean).join(' · ')}</span>
+            {post.paper.url && <a href={post.paper.url} target="_blank" rel="noreferrer">source ↗</a>}
           </aside>
         )}
 
         <div className="prose" dangerouslySetInnerHTML={{ __html: post.html }} />
 
-        <footer className="post-footer">
-          <p>끝까지 읽어주셔서 고맙습니다.</p>
-          <Link href="/notes">다른 노트 이어서 읽기 →</Link>
-        </footer>
-
         <nav className="post-navigation" aria-label="이전 및 다음 글">
-          {previousPost ? (
-            <Link href={`/notes/${previousPost.slug}`}><span>← NEWER</span><b>{previousPost.title}</b></Link>
-          ) : <span />}
-          {nextPost && (
-            <Link href={`/notes/${nextPost.slug}`}><span>OLDER →</span><b>{nextPost.title}</b></Link>
-          )}
+          {newer ? <Link href={`/notes/${newer.slug}`}>← {newer.title}</Link> : <span />}
+          {older && <Link href={`/notes/${older.slug}`}>{older.title} →</Link>}
         </nav>
       </article>
       <SiteFooter />
