@@ -1,4 +1,4 @@
-# mwoosu.fieldnotes
+# woosu
 
 논문 노트, 연구 기록, 아이디어를 Markdown으로 쓰고 GitHub에 보관하는 개인 연구 블로그입니다.
 
@@ -20,10 +20,6 @@ npm run new:post -- "도구 사용기" --type=methods
 생성된 `content/posts/*.md` 파일을 편집하세요. 작성 중에는 `draft: true`로 두고, 공개할 때 `draft: false`로 바꾸면 됩니다.
 
 논문 노트와 연구 기록의 기본 틀은 `content/templates`에도 있습니다.
-
-## 내 정보로 바꾸기
-
-사이트 이름, GitHub 주소, 첫 화면의 현재 관심사는 `lib/site.ts` 한 파일에서 수정합니다. 소개 문구는 `app/about/page.tsx`에서 바꿀 수 있습니다.
 
 ## 로컬에서 확인하기
 
