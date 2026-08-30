@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { SiteHeader } from '../components/SiteHeader';
 
 export default function NotFound() {
@@ -7,7 +6,7 @@ export default function NotFound() {
       <SiteHeader />
       <section className="not-found">
         <h1>404.</h1>
-        <Link href="/">← home</Link>
+        <a href="/">← home</a>
       </section>
     </main>
   );

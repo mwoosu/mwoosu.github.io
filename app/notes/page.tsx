@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { SiteHeader } from '../../components/SiteHeader';
 import { getAllPosts } from '../../lib/posts';
 
@@ -17,7 +16,7 @@ export default function NotesPage() {
         {posts.map((post) => (
           <article className="note-row" key={post.slug}>
             <time>{post.date.replaceAll('-', '.')}</time>
-            <h2><Link href={`/notes/${post.slug}`}>{post.title}</Link></h2>
+            <h2><a href={`/notes/${post.slug}/`}>{post.title}</a></h2>
           </article>
         ))}
       </section>

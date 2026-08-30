@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SiteHeader } from '../../../components/SiteHeader';
 import { formatPostDate, getAllPosts, getPost } from '../../../lib/posts';
@@ -37,7 +36,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
       <SiteHeader />
       <article className="post-shell">
         <header className="post-header">
-          <Link className="back-link" href="/notes">←</Link>
+          <a className="back-link" href="/notes/">←</a>
           <time>{formatPostDate(post.date)}</time>
           <h1>{post.title}</h1>
         </header>
