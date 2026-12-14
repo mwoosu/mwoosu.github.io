@@ -160,16 +160,49 @@ export function buildQuestions(x) {
   return list;
 }
 export const flatten = (list) => list.flatMap((group) => [group, ...group.children]);
-// Reading status is independent of the writing surface. An existing paper
-// resumes its last page, a new one always starts as an ordinary blank note.
-export function activeKey(b, list) {
-  const items = flatten(list);
-  if (['summary', 'note', 'draft', 'excerpts'].includes(b.focus) || items.some((q) => q.key === b.focus))
-    return b.focus;
-  if (b.prompt === 'off') return 'note';
-  if (items.some((q) => q.key === b.prompt)) return b.prompt;
-  if (coreKeys.includes(b.stage)) return b.stage;
-  return 'note';
+
+// A paper's argument and the reader's response share a page. These are stable
+// storage keys, not a prescribed order for answering or a completion metric.
+const thread = [
+  ['g1', 'What was missing from earlier work?', '기존 방법으로는 무엇이 어려웠나?'],
+  ['g2', 'The key change is…', '그 어려움을 풀기 위해 바꾼 것은…'],
+  ['g3', 'The most convincing evidence is…', '어떤 비교, 수식, 표가 주장을 뒷받침하나?'],
+  ['g5', 'The new insight is…', '이전에는 몰랐고 이제 알게 된 것은…'],
+  ['g4', 'I would trust this result when…', '어디까지 믿을 수 있고, 어떤 조건에선 달라질까?'],
+  ['g7', 'I am still wondering…', '읽다가 걸린 대목이나 아직 풀리지 않은 의문…'],
+  ['g6', 'What would change if…?', '가정 하나를 바꿔 본다면…'],
+  ['g8', 'What will I try in my own work?', '내 연구나 글쓰기에 가져갈 한 가지…'],
+];
+
+function related(q) {
+  if (q.key === 'skim') return 'g1';
+  if (q.key === 'rebuild') return 'g4';
+  if (q.key === 'deep') return 'g6';
+  return { approach: 'g2', evidence: 'g3', transfer: 'g8' }[q.parent || q.key] || 'g8';
+}
+
+export function journalRows(list, answers = {}) {
+  const all = flatten(list);
+  const byKey = new Map(all.map((q) => [q.key, q]));
+  const rows = thread.map(([key, en, ko]) => ({
+    ...byKey.get(key),
+    stem: [en, ko],
+    steps: [],
+    prior: [],
+  }));
+  const main = new Map(rows.map((row) => [row.key, row]));
+  for (const step of all.filter((q) => q.page)) {
+    const owner = step.name?.includes('초록') ? 'g1' : related(step);
+    main.get(owner).steps.push(step);
+  }
+  // Before the continuous sheet, notes could also be saved against a table,
+  // a grouped prompt or a custom exercise. Show only the ones with actual text.
+  for (const [key, body] of Object.entries(answers)) {
+    if (!body.trim() || main.has(key)) continue;
+    const q = byKey.get(key) || { key, text: ['Earlier note', '이전 메모'] };
+    main.get(related(q)).prior.push(q);
+  }
+  return rows;
 }
 
 export function writtenSections(b, list) {

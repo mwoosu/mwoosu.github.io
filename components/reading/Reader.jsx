@@ -1,20 +1,15 @@
 'use client';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Paper from './Paper.jsx';
 import { SiteHeader } from '../SiteHeader';
-import { activeKey, checkedAt, flatten, skim } from './questions.js';
-import { writing } from './references.js';
+import { checkedAt, journalRows, skim } from './questions.js';
+import { sources, writing } from './references.js';
 
 const icons = {
-  corner: 'M5 19 19 5M7 5h12v12',
-  down: 'M6 9l6 6 6-6',
   float: 'M4 17H2V4h19v5M10 12h12v9H10zM5 7l4 4M5 11h4V7',
-  note: 'M4 20l1-5L16 4a2 2 0 0 1 4 4L9 19zM14 6l4 4M12 20h8',
   mark: 'M6 3h12v18l-6-4-6 4z',
   more: 'M5 12h.2M12 12h.2M19 12h.2',
-  close: 'M6 6l12 12M6 18 18 6',
-  pdf: 'M4 3h10l6 6v12H4zM14 3v6h6M8 13h8M8 17h5',
 };
 function Icon({ name, size = 16 }) {
   return (
@@ -49,303 +44,237 @@ function Pair({ text, lang }) {
   );
 }
 
-const tabs = [
-  ['note', '메모'],
-  ['excerpts', '발췌'],
-  ['draft', '영작'],
-  ['summary', '모아보기'],
-];
-const getPDF = (pdf, p) => pdf.split('#')[0] + '#page=' + p;
-const visibleName = (k) => (['phrase', 'meaning', 'snapshot'].includes(k) ? 'draft' : k);
+const getPDF = (pdf, page) => pdf.split('#')[0] + '#page=' + page;
 
-function Thought({ q, go, lang, short = false }) {
+// Use a real textarea for composition, paste, undo and accessibility. A short
+// thought stays on a single line. Larger notes expand in the normal page flow.
+function Line({ name, label, value, placeholder, write, flush, remember, english = false }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el.ownerDocument.defaultView.CSS.supports('field-sizing', 'content')) return;
+    let width = -1;
+    function fit() {
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+    }
+    fit();
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width !== width) {
+        width = entry.contentRect.width;
+        fit();
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [value]);
   return (
-    <div className="rd-thought">
-      <button onClick={() => go(q.key)} title="이 질문에 메모하기">
-        {short && <span className="rd-key">{q.label}</span>}
-        <span className="rd-pair">
-          <Pair text={q.text} lang={lang} />
-        </span>
-      </button>
-      {!short && (
-        <Out href={q.url} className="rd-cite">
-          {q.cite} ↗
-        </Out>
-      )}
-    </div>
+    <textarea
+      id={'line-' + name}
+      data-field={name}
+      className="rd-line-text"
+      ref={ref}
+      rows={1}
+      aria-label={label}
+      value={value || ''}
+      placeholder={placeholder}
+      lang={english ? 'en' : undefined}
+      spellCheck={english}
+      onChange={(e) => write(e.target.value)}
+      onFocus={remember}
+      onSelect={remember}
+      onBlur={(e) => {
+        remember(e);
+        flush();
+      }}
+    />
   );
 }
 
-// The question index is independent of the open note. Browsing or dismissing
-// it never changes the current location, the paper's status or its content.
-function QuestionIndex({ list, go, lang, close }) {
-  const [topic, setTopic] = useState('');
-  const selected = list.find((row) => row.key === topic);
-  const options = selected ? [selected, ...selected.children] : list;
+function Pointers({ steps, pdf, visit, lang }) {
+  if (!steps.length) return null;
   return (
-    <section className="rd-index" id="question-index" aria-label="질문 모음">
-      <div className="rd-index-tabs">
-        <button aria-pressed={!topic} onClick={() => setTopic('')}>
-          기본 질문
-        </button>
-        {list
-          .filter((q) => q.children.length)
-          .map((q) => (
-            <button key={q.key} aria-pressed={q.key === topic} onClick={() => setTopic(q.key)}>
-              {q.label}
-            </button>
-          ))}
-        <button aria-label="질문 모음 닫기" onClick={close}>
-          <Icon name="close" size={15} />
-        </button>
-      </div>
-      {options.map((q) => (
-        <Thought key={q.key} {...{ q, go, lang }} />
-      ))}
-    </section>
-  );
-}
-
-function Summary({ sections, go }) {
-  return (
-    <section className="rd-summary" aria-label="모아보기">
-      {!sections.length && <p>여기에 메모와 발췌, 영작이 함께 모여요.</p>}
-      {sections.map((s) => (
-        <article key={s.key}>
-          <h2>
+    <div className="rd-pointers">
+      {steps.flatMap((s) =>
+        [s.page, s.extra].filter(Boolean).map((page, i) => {
+          const location = (i ? '' : s.name + ' · ') + 'p. ' + page;
+          return pdf ? (
             <button
-              onClick={() => go(visibleName(s.key))}
-              title="이 글 수정하기"
-              aria-label={s.name + ' 수정'}
+              type="button"
+              key={s.key + '-' + page}
+              title={s.text[lang === 'en' ? 0 : 1]}
+              onClick={() => visit(page)}
             >
-              {s.name}
-              <Icon name="note" size={13} />
+              {location} ↗
             </button>
-          </h2>
-          <p>{s.body}</p>
-        </article>
-      ))}
-    </section>
-  );
-}
-
-function DraftHelp({ b, x, edit, lang }) {
-  return (
-    <div className="compose">
-      {x && !b.phrase && (
-        <details>
-          <summary>영문 예시와 쓰임</summary>
-          <p>{x.phrase}</p>
-          <p>{x.meaning}</p>
-          {x.example.map(([en, ko]) => (
-            <p key={en}>
-              {en}
-              <br />
-              {lang !== 'en' && ko}
-            </p>
-          ))}
-          <small>영작 연습을 위해 만든 예문입니다.</small>
-        </details>
+          ) : (
+            <span key={s.key + '-' + page}>{location}</span>
+          );
+        }),
       )}
-      <details>
-        <summary>직접 고른 표현</summary>
-        <label>
-          원문 표현
-          <textarea rows="2" value={b.phrase} onChange={(e) => edit({ phrase: e.target.value })} />
-        </label>
-        <label>
-          뜻과 쓰임
-          <input value={b.meaning} onChange={(e) => edit({ meaning: e.target.value })} />
-        </label>
-      </details>
-      <details>
-        <summary>영문을 다듬을 때</summary>
-        {writing.map((q) => (
-          <p key={q.key}>
-            <Pair text={q.text} lang={lang} /> <Out href={q.url}>{q.by} 응용</Out>
-          </p>
-        ))}
-        {b.snapshot && <p className="pre">{b.snapshot}</p>}
-        {b.draft && <button onClick={() => edit({ snapshot: b.draft })}>수정 전 문장 남기기</button>}
-      </details>
     </div>
   );
 }
 
-function Editor({
-  b,
-  x,
-  list,
-  go,
-  edit,
-  lang,
-  focus,
-  group,
-  q,
-  sections,
-  pdf,
-  visit,
-  flush,
-  writer,
-  remember,
-}) {
-  const [browse, setBrowse] = useState(false);
-  const trigger = useRef(null);
-  const isDraft = focus === 'draft';
-  const value = q ? b.answers?.[focus] || '' : b[focus] || '';
-  const hint = q
-    ? lang === 'en'
-      ? 'A thought, a doubt, or a line to revisit…'
-      : '생각이나 아직 풀리지 않은 의문을 남겨 보세요.'
-    : isDraft
-      ? 'Write a sentence in your own words…'
-      : focus === 'excerpts'
-        ? '기억해 두고 싶은 구절과 쪽수…'
-        : lang === 'en'
-          ? 'A thought worth keeping…'
-          : '읽다가 떠오른 생각을 적어 두세요.';
-  function dismiss() {
-    setBrowse(false);
-    trigger.current?.focus({ preventScroll: true });
+function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor }) {
+  const sheet = useRef(null);
+  const initial = useRef(cursor.current?.name || b.focus);
+  const earlier = useRef(b.answers);
+  const rows = journalRows(list, earlier.current);
+  function remember(e) {
+    const el = e.currentTarget;
+    cursor.current = { name: el.dataset.field, start: el.selectionStart, end: el.selectionEnd };
   }
-  function choose(key) {
-    setBrowse(false);
-    if (key !== focus) go(key);
-    else writer.current?.focus({ preventScroll: true });
+  // Restore a writing position only on opening a paper or moving to the floating
+  // window. Updates to the note or to the PDF must never reset the scroll.
+  useEffect(() => {
+    const name = initial.current;
+    const el = Array.from(sheet.current.querySelectorAll('textarea')).find(
+      (t) => t.dataset.field === name,
+    );
+    if (!el) return;
+    const w = el.ownerDocument.defaultView;
+    const frame = w.requestAnimationFrame(() => {
+      const pos = cursor.current;
+      if (pos?.name === name) el.setSelectionRange(pos.start, pos.end);
+      const rect = el.getBoundingClientRect();
+      if (rect.top < 42 || rect.top > w.innerHeight - 64) {
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    });
+    return () => w.cancelAnimationFrame(frame);
+  }, []);
+  function line(name, label, placeholder, answer = false) {
+    const value = answer ? b.answers?.[name] : b[name];
+    const write = (text) => {
+      const patch = answer ? { answers: { ...b.answers, [name]: text } } : { [name]: text };
+      edit({ ...patch, focus: ['phrase', 'meaning'].includes(name) ? 'draft' : name });
+    };
+    return (
+      <Line
+        {...{ name, label, value, placeholder, write, flush, remember }}
+        english={name === 'draft'}
+      />
+    );
   }
-  function keyDown(e) {
-    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-    if (e.key === 'Escape' && browse) {
-      e.preventDefault();
-      dismiss();
-    }
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
-      e.preventDefault();
-      flush();
-    }
+  function item(row) {
+    const { key, text, url, cite, stem, steps } = row;
+    const label = text[lang === 'en' ? 0 : 1];
+    return (
+      <section className="rd-question" key={key} data-prompt={key}>
+        <div className="rd-heading">
+          <h3>
+            <label htmlFor={'line-' + key}>
+              <Pair text={text} lang={lang} />
+            </label>
+          </h3>
+          <Out className="rd-source" href={url} title={cite}>
+            {row.label} ↗
+          </Out>
+        </div>
+        <Pointers {...{ steps, pdf, visit, lang }} />
+        {line(key, label, stem[lang === 'en' ? 0 : 1], true)}
+        {row.prior.map((old) => (
+          <div key={old.key} className="rd-old">
+            <label htmlFor={'line-' + old.key}>
+              <Pair text={old.text} lang={lang} />
+            </label>
+            {line(old.key, old.text[lang === 'en' ? 0 : 1], '', true)}
+          </div>
+        ))}
+      </section>
+    );
   }
   return (
-    <div className="rd-writing" onKeyDown={keyDown}>
-      <nav className="rd-tabs" aria-label="읽기와 쓰기">
-        {tabs.map(([key, name]) => (
-          <button key={key} aria-pressed={focus === key} onClick={() => choose(key)}>
-            {name}
-          </button>
+    <div
+      ref={sheet}
+      className="rd-writing"
+      onKeyDown={(e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          flush();
+        }
+      }}
+    >
+      <div className="rd-skim">
+        <Out href={sources[0][1] + '#page=1'} title="Keshav §2.1–2.2 응용">
+          처음 훑기 ↗
+        </Out>
+        {skim.map((s, i) => (
+          <label key={s.place} title={s.text[lang === 'en' ? 0 : 1] + ' · Keshav ' + s.ref}>
+            <input
+              type="checkbox"
+              checked={b.skim?.[i] === '1'}
+              onChange={() => edit({ skim: checkedAt(b, i) })}
+            />
+            {s.place}
+          </label>
         ))}
-        <button
-          ref={trigger}
-          className="rd-question-toggle"
-          aria-expanded={browse}
-          aria-pressed={!!q}
-          aria-controls={browse ? 'question-index' : undefined}
-          onClick={() => setBrowse((v) => !v)}
-        >
-          질문 모음 <Icon name="down" size={13} />
-        </button>
-      </nav>
-      {browse && <QuestionIndex {...{ list, lang }} go={choose} close={dismiss} />}
-      {focus === 'summary' ? (
-        <Summary sections={sections} go={choose} />
-      ) : (
-        <>
-          {q && (
-            <section className="rd-question">
-              <div className="rd-line">
-                <span>
-                  {q.parent ? group.label + ' · ' : ''}
-                  {q.label}
-                </span>
-                <Out href={q.url} className="rd-cite">
-                  {q.cite} ↗
-                </Out>
-              </div>
-              <h2 className="rd-pair" id="current-question">
-                <Pair text={q.text} lang={lang} />
-              </h2>
-              {focus === 'skim' && (
-                <div className="rd-checks">
-                  {skim.map((s, i) => (
-                    <label key={s.place} title={s.text[0] + ' · Keshav ' + s.ref}>
-                      <input
-                        type="checkbox"
-                        checked={b.skim?.[i] === '1'}
-                        onChange={() => edit({ skim: checkedAt(b, i) })}
-                      />
-                      <span>{s.place}</span>
-                      <small>{s.text[lang === 'en' ? 0 : 1]}</small>
-                    </label>
-                  ))}
-                </div>
-              )}
-              {q.page && (
-                <div className="rd-pages">
-                  {[q.page, q.extra].filter(Boolean).map((p) =>
-                    pdf ? (
-                      <button key={p} onClick={() => visit(p)}>
-                        원문 {p}쪽 ↗
-                      </button>
-                    ) : (
-                      <span key={p}>학습본 {p}쪽</span>
-                    ),
-                  )}
-                </div>
-              )}
-            </section>
-          )}
-          {isDraft && x && !b.phrase && (
-            <details className="rd-example">
-              <summary>이 논문으로 영작 연습하기</summary>
-              <p className="rd-pair">
-                <Pair text={x.action} lang={lang} />
+      </div>
+      <section className="rd-open-note">
+        <label htmlFor="line-note">{lang === 'en' ? 'The central claim' : '저자가 하려는 말'}</label>
+        {line(
+          'note',
+          '메모',
+          lang === 'en'
+            ? 'So far, I think the authors are arguing that…'
+            : '여기까지 읽어 보니, 저자들이 말하려는 건…',
+        )}
+      </section>
+      <section className="rd-part" aria-label="논문의 논리">
+        <div className="rd-part-heading">
+          <h2>논문의 논리</h2>
+          <Out href={sources[1][1]}>Griswold ↗</Out>
+        </div>
+        {rows.slice(0, 4).map(item)}
+      </section>
+      <section className="rd-part" aria-label="내 생각">
+        <div className="rd-part-heading">
+          <h2>내 생각</h2>
+          <Out href={sources[1][1]}>Griswold ↗</Out>
+        </div>
+        {rows.slice(4).map(item)}
+      </section>
+      <section className="rd-part rd-language" aria-label="발췌와 영작">
+        <div className="rd-part-heading">
+          <h2>발췌와 영작</h2>
+          {x && <Out href={x.url}>{x.ref} ↗</Out>}
+        </div>
+        <label htmlFor="line-excerpts">원문 메모</label>
+        {line('excerpts', '원문 메모', '다시 보고 싶은 문장이나 표와 쪽수…')}
+        {x && (
+          <div className="rd-sample">
+            <span>표현 예시</span>
+            <p lang="en">{x.phrase}</p>
+            {lang !== 'en' && <p>{x.meaning}</p>}
+            {x.example.map(([en, ko]) => (
+              <p key={en} className="rd-example">
+                <span lang="en">{en}</span>
+                {lang !== 'en' && <span lang="ko">{ko}</span>}
               </p>
-              <Out href={x.url}>{x.ref} 응용 ↗</Out>
-            </details>
-          )}
-          {isDraft && b.phrase && <blockquote>{b.phrase}</blockquote>}
-          <textarea
-            className="rd-essay"
-            key={focus}
-            ref={writer}
-            aria-labelledby={q ? 'current-question' : undefined}
-            aria-label={q ? undefined : tabs.find((t) => t[0] === focus)?.[1]}
-            placeholder={hint}
-            rows={5}
-            value={value}
-            spellCheck={isDraft}
-            onSelect={remember}
-            onBlur={(e) => {
-              remember(e);
-              flush();
-            }}
-            onChange={(e) =>
-              edit(
-                q ? { answers: { ...b.answers, [focus]: e.target.value } } : { [focus]: e.target.value },
-              )
-            }
-          />
-          {focus === 'note' && !browse && (
-            <section className="rd-aside" aria-label="생각해 볼 질문">
-              {list.slice(1).map((item) => (
-                <Thought q={item} key={item.key} go={choose} lang={lang} short />
-              ))}
-              <button className="rd-skim" onClick={() => choose('skim')}>
-                처음 훑어볼 때
-              </button>
-            </section>
-          )}
-          {group?.children.length > 0 && !browse && (
-            <details className="rd-related">
-              <summary>더 생각해 볼 질문</summary>
-              {[group, ...group.children]
-                .filter((item) => item !== q)
-                .map((item) => (
-                  <Thought q={item} key={item.key} go={choose} lang={lang} />
-                ))}
-            </details>
-          )}
-          {isDraft && <DraftHelp {...{ b, x, edit, lang }} />}
-        </>
-      )}
+            ))}
+            <small>원문을 바탕으로 만든 연습용 예문입니다.</small>
+          </div>
+        )}
+        <label htmlFor="line-phrase">내가 고른 표현</label>
+        {line('phrase', '내가 고른 표현', 'A phrase or sentence pattern…')}
+        {line('meaning', '뜻과 쓰임', '뜻과 쓰임…')}
+        <label htmlFor="line-draft">내 영작</label>
+        {line('draft', '내 영작', 'In my own research…')}
+        {b.draft && <button onClick={() => edit({ snapshot: b.draft })}>수정 전 문장 남기기</button>}
+        {b.snapshot && <blockquote>{b.snapshot}</blockquote>}
+        <div className="rd-revision">
+          <h3>다듬을 때</h3>
+          {writing.map((q) => (
+            <div key={q.key}>
+              <span>
+                <Pair text={q.text} lang={lang} />
+              </span>
+              <Out href={q.url}>{q.by} ↗</Out>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
@@ -380,7 +309,6 @@ export default function Reader({
   lang,
   edit,
   list,
-  sections,
   open,
   flush,
   save,
@@ -404,38 +332,8 @@ export default function Reader({
     }
   }, [pdf, viewer]);
   const [drag, setDrag] = useState(false);
-  const writer = useRef(null),
-    positions = useRef({}),
-    holder = useRef(null);
-  const focus = activeKey(b, list);
-  const q = flatten(list).find((item) => item.key === focus);
-  const group = list.find((g) => g.key === (q?.parent || focus));
-  const go = (key) => {
-    const target = flatten(list).find((item) => item.key === key);
-    edit({ focus: key, stage: target?.parent || target?.key || '', prompt: target?.parent ? key : '' });
-  };
-  function remember(e) {
-    const t = e.currentTarget;
-    positions.current[focus] = [t.selectionStart, t.selectionEnd, t.scrollTop];
-  }
-  useEffect(() => {
-    const el = writer.current;
-    const w = el?.ownerDocument.defaultView || side || window;
-    if (side) w.scrollTo(0, 0);
-    else if (!viewer || w.innerWidth >= 880) {
-      const tabs = document.querySelector('.rd-tabs');
-      if (
-        tabs?.getBoundingClientRect().bottom > w.innerHeight * 0.62 ||
-        tabs?.getBoundingClientRect().top < 0
-      )
-        tabs.scrollIntoView({ block: 'start' });
-    }
-    if (!el) return;
-    const [a, z, scroll] = positions.current[focus] || [el.value.length, el.value.length, null];
-    if (w.matchMedia('(pointer:fine)').matches || side) el.focus({ preventScroll: true });
-    el.setSelectionRange(a, z);
-    el.scrollTop = scroll ?? el.scrollHeight;
-  }, [focus, side, !!viewer]);
+  const holder = useRef(null),
+    cursor = useRef(null);
   useEffect(() => {
     const cleanup = () => {
       if (holder.current && !holder.current.closed) holder.current.close();
@@ -566,28 +464,7 @@ export default function Reader({
       )}
     </header>
   );
-  const writerPane = (
-    <Editor
-      key={focus}
-      {...{
-        b,
-        x,
-        list,
-        go,
-        edit,
-        lang,
-        focus,
-        group,
-        q,
-        sections,
-        pdf,
-        visit,
-        flush,
-        writer,
-        remember,
-      }}
-    />
-  );
+  const writerPane = <ReadingSheet {...{ b, x, list, edit, lang, pdf, visit, flush, cursor }} />;
   const floatLabel = side ? '창 합치기' : inline ? '분할 닫기' : '옆에 띄우기';
   const action = (
     <button
@@ -611,8 +488,12 @@ export default function Reader({
       </button>
       {sync}
       {action}
-      <button onClick={() => modal('pdf')} title="피드백 PDF" aria-label="피드백 PDF">
-        PDF
+      <button
+        onClick={() => modal('pdf')}
+        title="모아보기 및 피드백 PDF"
+        aria-label="모아보기 및 피드백 PDF"
+      >
+        <span className="rd-collect">모아보기 · </span>PDF
       </button>
       <button onClick={() => modal('tools')} title="더보기" aria-label="더보기">
         <Icon name="more" size={17} />
