@@ -773,8 +773,7 @@ body:has(.woosu dialog[open]) {
 }
 .rd-open-note > label,
 .rd-language > label,
-.rd-sample > span,
-.rd-revision h3 {
+.rd-sample > span {
   display: block;
   font:
     400 13px/1.7 Arial,
@@ -786,8 +785,7 @@ body:has(.woosu dialog[open]) {
   margin-top: 21px;
 }
 .rd-part-heading,
-.rd-heading,
-.rd-revision > div {
+.rd-heading {
   display: flex;
   align-items: baseline;
   gap: 12px;
@@ -801,8 +799,7 @@ body:has(.woosu dialog[open]) {
   font: 500 19px/1.5 var(--serif);
   letter-spacing: -0.025em;
 }
-.rd-part-heading a,
-.rd-revision a {
+.rd-part-heading a {
   font-size: 11px;
   color: #717171;
 }
@@ -822,8 +819,7 @@ body:has(.woosu dialog[open]) {
 }
 .rd-heading label > span,
 .rd-old label > span,
-.rd-example span,
-.rd-revision [lang] {
+.rd-example span {
   display: block;
 }
 .rd-writing [lang='en'] {
@@ -873,7 +869,8 @@ body:has(.woosu dialog[open]) {
   border: 0;
   outline: none;
   overflow: hidden;
-  min-height: 50px;
+  /* field-sizing: content ignores the native rows minimum. */
+  min-height: calc(3lh + 23px);
   padding: 10px 0 13px;
   font: 17px/1.8 var(--serif);
   word-break: normal;
@@ -937,21 +934,6 @@ body:has(.woosu dialog[open]) {
 }
 .rd-language blockquote {
   white-space: pre-wrap;
-}
-.rd-revision {
-  border-top: 1px solid var(--line);
-  margin-top: 16px;
-  padding-top: 17px;
-}
-.rd-revision h3 {
-  margin: 0 0 12px;
-}
-.rd-revision div {
-  margin-top: 10px;
-  font-size: 14px;
-}
-.rd-revision a {
-  flex: none;
 }
 .rd-companion .rd-skim {
   border-top: none;
@@ -1259,7 +1241,13 @@ body:has(.woosu dialog[open]) {
 }
 .fr-writing .rd-line-text {
   padding: 4px 0 10px;
-  min-height: 42px;
+  min-height: calc(3lh + 14px);
+}
+.fr-writing .rd-line-text[rows='2'] {
+  min-height: calc(2lh + 14px);
+}
+.fr-writing .rd-line-text[rows='1'] {
+  min-height: calc(1lh + 14px);
 }
 .fr-entry .rd-sample,
 .fr-bank .rd-sample {
@@ -1339,7 +1327,7 @@ body:has(.woosu dialog[open]) {
 .woosu .sheet .fr-row textarea {
   font-family: Georgia, serif;
   field-sizing: content;
-  min-height: 50px;
+  min-height: calc(3lh + 24px);
   margin-top: 13px;
 }
 .woosu .sheet .fr-row textarea::placeholder {

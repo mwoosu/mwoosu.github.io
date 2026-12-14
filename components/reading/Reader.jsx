@@ -6,7 +6,7 @@ import { FrameEditor } from './Frames.jsx';
 import { appendFrame, frameName, framesOf } from './frames.js';
 import { SiteHeader } from '../SiteHeader';
 import { checkedAt, journalRows, skim } from './questions.js';
-import { sources, writing } from './references.js';
+import { sources } from './references.js';
 
 const icons = {
   float: 'M4 17H2V4h19v5M10 12h12v9H10zM5 7l4 4M5 11h4V7',
@@ -48,9 +48,18 @@ function Pair({ text, lang }) {
 
 const getPDF = (pdf, page) => pdf.split('#')[0] + '#page=' + page;
 
-// Use a real textarea for composition, paste, undo and accessibility. A short
-// thought stays on a single line. Larger notes expand in the normal page flow.
-function Line({ name, label, value, placeholder, write, flush, remember, english = false }) {
+// The initial space is a minimum. Long notes grow without a nested scrollbar.
+function Line({
+  name,
+  label,
+  value,
+  placeholder,
+  write,
+  flush,
+  remember,
+  english = false,
+  rows = 3,
+}) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -76,7 +85,7 @@ function Line({ name, label, value, placeholder, write, flush, remember, english
       data-field={name}
       className="rd-line-text"
       ref={ref}
-      rows={1}
+      rows={rows}
       aria-label={label}
       value={value || ''}
       placeholder={placeholder}
@@ -244,17 +253,6 @@ function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor, bank,
         <label htmlFor="line-excerpts">원문 메모</label>
         {line('excerpts', '원문 메모', '다시 보고 싶은 문장이나 표와 쪽수…')}
         <FrameEditor {...{ b, edit, flush, lang, Line, remember, bank, toast }} paper={x} />
-        <div className="rd-revision">
-          <h3>다듬을 때</h3>
-          {writing.map((q) => (
-            <div key={q.key}>
-              <span>
-                <Pair text={q.text} lang={lang} />
-              </span>
-              <Out href={q.url}>{q.by} ↗</Out>
-            </div>
-          ))}
-        </div>
       </section>
     </div>
   );

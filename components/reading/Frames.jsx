@@ -111,6 +111,7 @@ function Frame({ f, index, b, paper, lang, edit, flush, remember, Line, toast })
         value={f[key]}
         placeholder={placeholder}
         english={key !== 'cue'}
+        rows={key === 'cue' ? 1 : key === 'pattern' ? 2 : 3}
         remember={(e) => {
           remember(e);
           if (key === 'pattern' || key === 'quote') last.current = { el: e.currentTarget, key };
@@ -332,7 +333,7 @@ export function FrameBank({ records, save, flush, status, showEntry, openCurrent
           <textarea
             lang="en"
             aria-label="다시 쓰기"
-            rows={1}
+            rows={3}
             value={f.reuse}
             onChange={(e) => save(paperId, f.id, e.target.value)}
             onBlur={flush}
