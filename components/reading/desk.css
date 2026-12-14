@@ -761,8 +761,7 @@ body:has(.woosu dialog[open]) {
   font: 500 16px/1.4 var(--serif);
 }
 .rd-skim-head h2 span,
-.rd-skim-head a,
-.rd-skim p {
+.rd-skim-head a {
   color: #666;
   font:
     13px/1.6 Arial,
@@ -776,11 +775,65 @@ body:has(.woosu dialog[open]) {
 .rd-skim-head a {
   min-height: 0;
 }
+.rd-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr);
+  column-gap: 24px;
+  row-gap: 14px;
+  align-items: start;
+  margin: 14px 0 2px;
+}
+.rd-overview table {
+  width: 100%;
+  border-collapse: collapse;
+  font: inherit;
+  text-align: left;
+}
+.woosu .rd-overview h3,
+.rd-overview thead th {
+  color: #666;
+  text-align: left;
+  margin: 0;
+  padding: 0 0 6px;
+  font:
+    400 13px/1.5 Arial,
+    Helvetica,
+    sans-serif;
+  border-bottom: 1px solid var(--line);
+}
+.rd-overview thead span {
+  margin-left: 4px;
+}
+.rd-overview tbody th,
+.rd-overview td {
+  font-weight: 400;
+  text-align: left;
+  vertical-align: baseline;
+  padding: 3px 0;
+}
+.rd-overview tr > :first-child {
+  white-space: nowrap;
+  width: 1%;
+  padding-right: 16px;
+}
+.rd-overview tbody th[lang='en'] {
+  font: 15px/1.45 var(--serif);
+  color: #222;
+}
 .rd-skim ol {
   list-style: none;
   padding: 0;
-  margin: 7px 0 9px;
+  margin: 0;
 }
+@container page (max-width:695px) {
+  .rd-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rd-overview tr > :first-child {
+    padding-right: 12px;
+  }
+}
+
 .rd-skim label {
   display: flex;
   align-items: baseline;
@@ -788,11 +841,6 @@ body:has(.woosu dialog[open]) {
   cursor: pointer;
   padding: 3px 0;
   width: fit-content;
-}
-.rd-skim p span {
-  font-family: var(--mono);
-  margin-right: 5px;
-  color: #333;
 }
 .rd-skim input {
   flex: none;
@@ -878,24 +926,10 @@ body:has(.woosu dialog[open]) {
   border-top: 1px solid #eee;
 }
 .rd-heading a.rd-source {
-  font-size: 11px;
-  color: #777;
+  font-size: 12px;
+  color: #666;
   white-space: nowrap;
   flex: none;
-}
-.rd-pointers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px 18px;
-  margin: 7px 0 1px;
-  font: 11px/1.65 var(--mono);
-  color: #777;
-}
-.rd-pointers button {
-  font: inherit;
-  min-height: 22px;
-  color: #555;
 }
 .rd-writing .rd-line-text {
   display: block;
@@ -1070,9 +1104,6 @@ body:has(.woosu dialog[open]) {
   }
   .rd-heading {
     gap: 9px;
-  }
-  .rd-heading .rd-source {
-    font-size: 10px;
   }
   .rd-writing [lang='ko'] + [lang='en'] {
     font-size: 14px;

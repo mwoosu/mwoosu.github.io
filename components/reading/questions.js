@@ -25,10 +25,25 @@ export const skim = [
     ko: '참고문헌을 훑으며 읽어 본 논문 찾기',
   },
 ];
-export const fiveCs = {
-  ko: '유형 · 연구 맥락 · 가정의 타당성 · 핵심 기여 · 글의 명확성',
-  en: 'Category · Context · Correctness · Contributions · Clarity',
-};
+export const fiveCs = [
+  { term: 'Category', ko: '어떤 유형의 연구인가?', en: 'What kind of study is this?' },
+  {
+    term: 'Context',
+    ko: '어떤 연구와 이론에 기반하는가?',
+    en: 'Which studies and theories does it build on?',
+  },
+  {
+    term: 'Correctness',
+    ko: '가정이 일단 타당해 보이는가?',
+    en: 'Do the assumptions seem reasonable at first glance?',
+  },
+  {
+    term: 'Contributions',
+    ko: '무엇을 새롭게 했다고 주장하는가?',
+    en: 'What do the authors claim is new?',
+  },
+  { term: 'Clarity', ko: '명확하게 작성된 논문인가?', en: 'Is the paper clearly written?' },
+];
 
 export const validSkim = (value) =>
   typeof value === 'string' && /^(?:[01]{3}|[01]{5})?$/.test(value);
@@ -66,44 +81,6 @@ export const core = [
   },
 ].map((q) => ({ ...q, follow: q.ids.map((i) => common[i - 1]), url: sources[1][1] }));
 
-// Paper-specific anchors, in reading-copy order. Each location has its own answer.
-const anchors = {
-  'paper-1': [[1], [0, 2]],
-  'paper-2': [[0], [1, 2]],
-  'paper-3': [[0, 1], [2]],
-  'paper-4': [
-    [0, 1],
-    [2, 3],
-  ],
-  'paper-5': [
-    [0, 2],
-    [1, 3],
-  ],
-  'paper-6': [
-    [0, 2],
-    [1, 3],
-  ],
-  'paper-7': [
-    [0, 1],
-    [2, 3],
-  ],
-  'paper-8': [
-    [0, 1, 2],
-    [3, 4],
-  ],
-  'paper-9': [
-    [0, 1],
-    [2, 3, 4],
-  ],
-  'paper-10': [
-    [0, 1],
-    [2, 3, 4],
-  ],
-};
-export function locations(paper, group) {
-  const ids = anchors[paper?.id]?.[group] || [];
-  return ids.map((i) => ({ ...paper.steps[i], key: 'step' + i }));
-}
 export function checkedAt(b, idx) {
   const flags = skimFlags(b.skim);
   return flags.slice(0, idx) + (flags[idx] === '1' ? '0' : '1') + flags.slice(idx + 1);
@@ -148,7 +125,7 @@ export function validAnswers(value) {
 }
 
 // The stable keys survive a changed display language, a re-ordered prompt or a renamed paper.
-export function buildQuestions(x) {
+export function buildQuestions() {
   const list = [{ ...first, children: [] }];
   core.forEach((group, i) => {
     const prompts = group.follow.map((q, j) => ({
@@ -167,17 +144,10 @@ export function buildQuestions(x) {
           '같은 가정에서 출발해 이 결과를 스스로 이끌어 낼 수 있을까?',
         ],
       });
-    const specific = x
-      ? [
-          { key: 'guide' + i, label: '이 논문에 적용', text: x.guide[i] },
-          ...locations(x, i).map((step) => ({ ...step, label: step.name })),
-          ...(i === 2 ? [{ key: 'deep', label: '가정을 바꾼다면', text: x.deep }] : []),
-        ].map((q) => ({ ...q, cite: x.ref + ' 응용', url: x.url, specific: true }))
-      : [];
     list.push({
       ...group,
       cite: 'Griswold ' + group.ids.join('·') + ' 응용',
-      children: [...specific, ...prompts].map((q) => ({ ...q, parent: group.key })),
+      children: prompts.map((q) => ({ ...q, parent: group.key })),
     });
   });
   return list;
@@ -187,20 +157,22 @@ export const flatten = (list) => list.flatMap((group) => [group, ...group.childr
 // A paper's argument and the reader's response share a page. These are stable
 // storage keys, not a prescribed order for answering or a completion metric.
 const thread = [
-  ['g1', 'What was missing from earlier work?', '기존 방법으로는 무엇이 어려웠나?'],
-  ['g2', 'The key change is…', '그 어려움을 풀기 위해 바꾼 것은…'],
-  ['g3', 'The most convincing evidence is…', '어떤 비교, 수식, 표가 주장을 뒷받침하나?'],
+  ['g1', 'Earlier work left…', '기존 연구에서 해결하지 못한 점은…'],
+  ['g2', 'The central idea is…', '핵심 아이디어는…'],
+  ['g3', 'The authors support their claim with…', '저자가 제시한 근거는…'],
   ['g5', 'The new insight is…', '이전에는 몰랐고 이제 알게 된 것은…'],
-  ['g4', 'I would trust this result when…', '어디까지 믿을 수 있고, 어떤 조건에선 달라질까?'],
+  ['g4', 'I would trust this result when…', '내가 이 결과를 신뢰할 수 있는 조건은…'],
   ['g7', 'I am still wondering…', '읽다가 걸린 대목이나 아직 풀리지 않은 의문…'],
-  ['g6', 'What would change if…?', '가정 하나를 바꿔 본다면…'],
-  ['g8', 'What will I try in my own work?', '내 연구나 글쓰기에 가져갈 한 가지…'],
+  ['g6', 'One direction to explore is…', '다음에 살펴볼 만한 방향은…'],
+  ['g8', 'In my own work, I could…', '내 연구나 글쓰기에 가져갈 한 가지…'],
 ];
 
 function related(q) {
   if (q.key === 'skim') return 'g1';
   if (q.key === 'rebuild') return 'g4';
   if (q.key === 'deep') return 'g6';
+  if (q.key === 'guide0') return 'g2';
+  if (q.key === 'guide1' || q.key.startsWith('step')) return 'g3';
   return { approach: 'g2', evidence: 'g3', transfer: 'g8' }[q.parent || q.key] || 'g8';
 }
 
@@ -210,14 +182,9 @@ export function journalRows(list, answers = {}) {
   const rows = thread.map(([key, en, ko]) => ({
     ...byKey.get(key),
     stem: [en, ko],
-    steps: [],
     prior: [],
   }));
   const main = new Map(rows.map((row) => [row.key, row]));
-  for (const step of all.filter((q) => q.page)) {
-    const owner = step.name?.includes('초록') ? 'g1' : related(step);
-    main.get(owner).steps.push(step);
-  }
   // Before the continuous sheet, notes could also be saved against a table,
   // a grouped prompt or a custom exercise. Show only the ones with actual text.
   for (const [key, body] of Object.entries(answers)) {
@@ -233,7 +200,7 @@ export function writtenSections(b, list) {
   const byKey = new Map(flatten(list).map((q) => [q.key, q.text[1]]));
   const pairs = Object.entries(b.answers || {}).map(([key, v]) => [
     key,
-    byKey.get(key) || '추가 답변 · ' + key,
+    byKey.get(key) || '이전 메모',
     v,
   ]);
   return [

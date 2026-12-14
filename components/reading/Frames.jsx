@@ -71,18 +71,11 @@ function Example({ model: m, apply, lang = 'both' }) {
       <p lang="en" className="fr-model">
         {m.form}
       </p>
-      {lang !== 'en' && (
-        <p className="fr-tip">
-          {m.meaning && m.meaning + ' '}
-          {m.tip}
-        </p>
-      )}
-      {(m.examples || [m.example]).map(([en, ko]) => (
-        <p key={en} className="rd-example">
-          <span lang="en">{en}</span>
-          {lang !== 'en' && <span lang="ko">{ko}</span>}
-        </p>
-      ))}
+      {lang !== 'en' && <p className="fr-tip">{m.tip}</p>}
+      <p className="rd-example">
+        <span lang="en">{m.example[0]}</span>
+        {lang !== 'en' && <span lang="ko">{m.example[1]}</span>}
+      </p>
       {m.source && <Ref url={m.source}>예문의 근거</Ref>}
       {apply && (
         <button type="button" onClick={() => apply(m)}>
@@ -92,13 +85,13 @@ function Example({ model: m, apply, lang = 'both' }) {
     </aside>
   );
 }
-function Frame({ f, index, b, paper, lang, edit, flush, remember, Line, toast }) {
+function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
   const reuseSeen = useRef(false);
   if (f.reuse) reuseSeen.current = true;
   const [removing, setRemoving] = useState(false);
   const last = useRef(null);
   const root = useRef(null);
-  const model = sampleFor(f.role, paper);
+  const model = sampleFor(f.role);
   function put(changes, key) {
     edit({ ...editFrame(b, f.id, changes), ...(key ? { focus: frameName(f.id, key) } : {}) });
   }
@@ -192,7 +185,7 @@ function Frame({ f, index, b, paper, lang, edit, flush, remember, Line, toast })
           apply={
             !f.pattern.trim()
               ? (m) => {
-                  put({ role: m.key, pattern: m.form, cue: f.cue || m.meaning || m.ko }, 'pattern');
+                  put({ role: m.key, pattern: m.form, cue: f.cue || m.ko }, 'pattern');
                   aim('pattern');
                 }
               : null

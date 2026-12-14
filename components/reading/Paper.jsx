@@ -96,7 +96,7 @@ function Sheet({ index, doc, width, ratio, watch }) {
   );
 }
 
-export default function Paper({ src, jump, close, addQuote, addFrame }) {
+export default function Paper({ src, close, addQuote, addFrame }) {
   const rail = useRef(null),
     input = useRef(null);
   const [file, setFile] = useState(null),
@@ -149,9 +149,9 @@ export default function Paper({ src, jump, close, addQuote, addFrame }) {
   }, [src]);
   useEffect(() => {
     if (!file) return;
-    const frame = requestAnimationFrame(() => move(jump?.page || 1));
+    const frame = requestAnimationFrame(() => move(1));
     return () => cancelAnimationFrame(frame);
-  }, [jump, file]);
+  }, [file]);
   function update(e) {
     const el = e.currentTarget;
     const n = Array.from(el.children).findIndex(

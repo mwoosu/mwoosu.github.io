@@ -130,25 +130,11 @@ export const sections = {
   conclusion: 'Conclusion',
   appendix: 'Appendix',
 };
-export function sampleFor(role, paper) {
-  const lesson = paper?.lesson;
-  const own = lesson && (!role || role === lesson.role);
-  const key = role || lesson?.role || 'purpose';
+// Examples follow the selected writing purpose on every paper.
+export function sampleFor(role) {
+  const key = role || 'purpose';
   const move = moves[key];
-  return {
-    ...move,
-    key,
-    url: base + move.ref + '/',
-    ...(own
-      ? {
-          ...lesson,
-          excerpt: null,
-          example: paper.example[0],
-          examples: paper.example,
-          meaning: paper.meaning,
-        }
-      : {}),
-  };
+  return { ...move, key, url: base + move.ref + '/' };
 }
 
 export function newFrame(id = 'first') {

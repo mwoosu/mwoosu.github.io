@@ -24,7 +24,16 @@ test('First pass follows Keshav 2016 without adding more answer fields', () => {
     ['opening', 'headings', 'math', 'conclusion', 'references'],
   );
   assert.match(list[0].url, /cl[.]cam[.]ac[.]uk.*paper-reading[.]pdf/);
-  assert.equal(fiveCs.en.split(' · ').length, 5);
+  assert.deepEqual(
+    fiveCs.map((c) => [c.term, c.ko]),
+    [
+      ['Category', '어떤 유형의 연구인가?'],
+      ['Context', '어떤 연구와 이론에 기반하는가?'],
+      ['Correctness', '가정이 일단 타당해 보이는가?'],
+      ['Contributions', '무엇을 새롭게 했다고 주장하는가?'],
+      ['Clarity', '명확하게 작성된 논문인가?'],
+    ],
+  );
   assert.equal(checkedAt(blank, 2), '00100');
   assert.equal(checkedAt({ skim: '00100' }, 2), '00000');
   assert.equal(checkedAt({ skim: '11011' }, 2), '11111');
@@ -57,6 +66,32 @@ test('A new paper has eight directly writable questions with original references
     assert.ok(q.text.every(Boolean) && q.cite && q.url);
   }
 });
+test('Every paper uses the same questions and source numbers regardless of its catalog hints', () => {
+  const seeded = {
+    id: 'paper-1',
+    steps: [{ name: 'private hint', page: 2 }],
+    guide: [['custom', 'prompt']],
+    lesson: { role: 'step' },
+  };
+  const expected = journalRows(list);
+  assert.deepEqual(
+    expected.map((q) => q.number),
+    [1, 2, 3, 5, 4, 7, 6, 8],
+  );
+  assert.ok(expected.every((q) => q.key === 'g' + q.number && !q.steps && !q.specific));
+  assert.deepEqual(buildQuestions(seeded), list);
+  assert.deepEqual(sampleFor('', seeded), sampleFor(''));
+  const notes = { step0: 'My old note', guide2: 'An earlier idea' };
+  const legacy = journalRows(buildQuestions(seeded), notes).flatMap((q) =>
+    q.prior.map((p) => p.key),
+  );
+  assert.deepEqual(legacy, ['step0', 'guide2']);
+  assert.deepEqual(
+    writtenSections({ ...blank, answers: notes }, list).map((s) => s.body),
+    Object.values(notes),
+  );
+});
+
 test('Only answers with text appear, in the writer’s order, without overwriting old notes', () => {
   const b = {
     ...blank,

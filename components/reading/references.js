@@ -24,6 +24,7 @@ export const questionsKo = [
 ];
 export const common = griswold.map((q, i) => ({
   key: 'g' + (i + 1),
+  number: i + 1,
   group: '읽기',
   text: [q, questionsKo[i]],
   by: 'Griswold · 질문 ' + (i + 1),

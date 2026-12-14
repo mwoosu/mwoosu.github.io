@@ -46,8 +46,6 @@ function Pair({ text, lang }) {
   );
 }
 
-const getPDF = (pdf, page) => pdf.split('#')[0] + '#page=' + page;
-
 // The initial space is a minimum. Long notes grow without a nested scrollbar.
 function Line({
   name,
@@ -102,32 +100,7 @@ function Line({
   );
 }
 
-function Pointers({ steps, pdf, visit, lang }) {
-  if (!steps.length) return null;
-  return (
-    <div className="rd-pointers">
-      {steps.flatMap((s) =>
-        [s.page, s.extra].filter(Boolean).map((page, i) => {
-          const location = (i ? '' : s.name + ' · ') + 'p. ' + page;
-          return pdf ? (
-            <button
-              type="button"
-              key={s.key + '-' + page}
-              title={s.text[lang === 'en' ? 0 : 1]}
-              onClick={() => visit(page)}
-            >
-              {location} ↗
-            </button>
-          ) : (
-            <span key={s.key + '-' + page}>{location}</span>
-          );
-        }),
-      )}
-    </div>
-  );
-}
-
-function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor, bank, toast }) {
+function ReadingSheet({ b, edit, lang, list, flush, cursor, bank, toast }) {
   const sheet = useRef(null);
   const initial = useRef(
     cursor.current?.name || (b.focus === 'draft' ? frameName(framesOf(b)[0].id, 'mine') : b.focus),
@@ -168,7 +141,7 @@ function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor, bank,
     return <Line {...{ name, label, value, placeholder, write, flush, remember }} />;
   }
   function item(row) {
-    const { key, text, url, cite, stem, steps } = row;
+    const { key, text, url, cite, stem, number } = row;
     const label = text[lang === 'en' ? 0 : 1];
     return (
       <section className="rd-question" key={key} data-prompt={key}>
@@ -179,10 +152,9 @@ function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor, bank,
             </label>
           </h3>
           <Out className="rd-source" href={url} title={cite}>
-            {row.label} ↗
+            Griswold {number}
           </Out>
         </div>
-        <Pointers {...{ steps, pdf, visit, lang }} />
         {line(key, label, stem[lang === 'en' ? 0 : 1], true)}
         {row.prior.map((old) => (
           <div key={old.key} className="rd-old">
@@ -213,23 +185,45 @@ function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor, bank,
           </h2>
           <Out href={sources[0][1] + '#page=1'}>Keshav (2016) §2.1</Out>
         </div>
-        <ol>
-          {skim.map((s, i) => (
-            <li key={s.key}>
-              <label title={lang === 'both' ? s.en : undefined}>
-                <input
-                  type="checkbox"
-                  checked={flags[i] === '1'}
-                  onChange={() => edit({ skim: checkedAt(b, i) })}
-                />
-                {english ? s.en : s.ko}
-              </label>
-            </li>
-          ))}
-        </ol>
-        <p title={lang === 'both' ? fiveCs.en : undefined}>
-          <span>5C</span> {english ? fiveCs.en : fiveCs.ko}
-        </p>
+        <div className="rd-overview">
+          <div>
+            <h3>{english ? 'Reading order' : '읽는 순서'}</h3>
+            <ol>
+              {skim.map((s, i) => (
+                <li key={s.key}>
+                  <label title={lang === 'both' ? s.en : undefined}>
+                    <input
+                      type="checkbox"
+                      checked={flags[i] === '1'}
+                      onChange={() => edit({ skim: checkedAt(b, i) })}
+                    />
+                    {english ? s.en : s.ko}
+                  </label>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <table aria-label={english ? 'Keshav’s five Cs' : 'Keshav의 5C'}>
+            <thead>
+              <tr>
+                <th scope="col">
+                  {english ? 'Criterion' : '기준'} <span>5C</span>
+                </th>
+                <th scope="col">{english ? 'Consider' : '생각해 볼 것'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fiveCs.map((c) => (
+                <tr key={c.term}>
+                  <th scope="row" lang="en">
+                    {c.term}
+                  </th>
+                  <td title={lang === 'both' ? c.en : undefined}>{english ? c.en : c.ko}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
       <section className="rd-open-note">
         <label htmlFor="line-note">
@@ -246,25 +240,22 @@ function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor, bank,
       <section className="rd-part" aria-label="논문의 논리">
         <div className="rd-part-heading">
           <h2>논문의 논리</h2>
-          <Out href={sources[1][1]}>Griswold ↗</Out>
         </div>
         {rows.slice(0, 4).map(item)}
       </section>
       <section className="rd-part" aria-label="내 생각">
         <div className="rd-part-heading">
           <h2>내 생각</h2>
-          <Out href={sources[1][1]}>Griswold ↗</Out>
         </div>
         {rows.slice(4).map(item)}
       </section>
       <section className="rd-part rd-language" aria-label="발췌와 영작">
         <div className="rd-part-heading">
           <h2>발췌와 영작</h2>
-          {x && <Out href={x.url}>{x.ref} ↗</Out>}
         </div>
         <label htmlFor="line-excerpts">원문 메모</label>
         {line('excerpts', '원문 메모', '다시 보고 싶은 문장이나 표와 쪽수…')}
-        <FrameEditor {...{ b, edit, flush, lang, Line, remember, bank, toast }} paper={x} />
+        <FrameEditor {...{ b, edit, flush, lang, Line, remember, bank, toast }} />
       </section>
     </div>
   );
@@ -314,13 +305,11 @@ export default function Reader({
 }) {
   const [side, setSide] = useState(null);
   const [viewer, setViewer] = useState('');
-  const [jump, setJump] = useState(null),
-    [inline, setInline] = useState(false);
+  const [inline, setInline] = useState(false);
   const pair = inline || !!viewer;
   useEffect(() => {
     if (viewer && viewer !== pdf) {
       setViewer(pdf);
-      setJump(null);
     }
   }, [pdf, viewer]);
   const [drag, setDrag] = useState(false);
@@ -401,15 +390,8 @@ export default function Reader({
     if (!(/\.pdf$/i.test(file.name) || file.type === 'application/pdf'))
       return toast('PDF 파일을 선택하세요.');
     const url = connect(file);
-    setJump(null);
     setInline(false);
     setViewer(url);
-  }
-  function visit(p) {
-    if (attached && pdf.startsWith('blob:')) {
-      setViewer(pdf);
-      setJump({ page: p });
-    } else window.open(getPDF(pdf, p), '_blank', 'noopener,noreferrer');
   }
   const name = x?.title === b.title ? x.short : b.title;
   const back = 'https://mwoosu.github.io';
@@ -469,10 +451,7 @@ export default function Reader({
     </header>
   );
   const writerPane = (
-    <ReadingSheet
-      {...{ b, x, list, edit, lang, pdf, visit, flush, cursor, toast }}
-      bank={() => modal('frames')}
-    />
+    <ReadingSheet {...{ b, list, edit, lang, flush, cursor, toast }} bank={() => modal('frames')} />
   );
   const floatLabel = side ? '창 합치기' : inline ? '분할 닫기' : '옆에 띄우기';
   const action = (
@@ -536,7 +515,6 @@ export default function Reader({
           <Paper
             key={viewer}
             src={viewer}
-            jump={jump}
             addFrame={(quote) => {
               edit(appendFrame(b, crypto.randomUUID(), quote));
               toast('원문과 쪽수를 문장집에 담았어요.');
