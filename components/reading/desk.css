@@ -600,9 +600,11 @@ body:has(.woosu dialog[open]) {
 }
 .rd-leaf,
 .rd-away {
-  width: min(1040px, calc(100% - 80px));
-  margin-inline: auto;
-  padding: 6px 0 100px;
+  /* The reader usually sits in the right-hand half of a large display. */
+  width: min(49rem, calc(100% - 64px));
+  margin-left: max(32px, calc((100% - 49rem) * 0.4));
+  margin-right: auto;
+  padding: 0 0 110px;
 }
 .rd-away > p {
   margin: 32px 0;
@@ -619,7 +621,21 @@ body:has(.woosu dialog[open]) {
   justify-content: space-between;
 }
 .rd-toolbar {
-  margin-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.rd-toolbar .rd-grab {
+  color: #262626;
+}
+.woosu .site-header {
+  height: 42px;
+}
+.woosu .rd-toolbar {
+  gap: 20px;
+  flex-wrap: nowrap;
+}
+.woosu .rd-toolbar button {
+  white-space: nowrap;
 }
 .woosu .rd-context {
   display: block;
@@ -627,8 +643,10 @@ body:has(.woosu dialog[open]) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 50%;
-  color: #404040;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  color: #595959;
 }
 .rd-toolbar > :not(.rd-context) {
   flex: none;
@@ -670,9 +688,7 @@ body:has(.woosu dialog[open]) {
 .rd-toolbar button svg {
   width: 15px;
 }
-.rd-toolbar .rd-float svg {
-  display: none;
-}
+
 .rd-paper.post-header {
   margin: 0 0 34px;
 }
@@ -697,14 +713,14 @@ body:has(.woosu dialog[open]) {
 
 .rd-paper.post-header h1 {
   max-width: 100%;
-  margin-top: 9px;
+  margin-top: 3px;
   font:
-    400 clamp(30px, 3.3cqw, 38px)/1.16 Georgia,
+    400 clamp(24px, 3.1cqw, 30px)/1.19 Georgia,
     'Times New Roman',
     serif;
   letter-spacing: -0.038em;
   word-break: normal;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 .rd-popbar > span {
@@ -770,16 +786,12 @@ body:has(.woosu dialog[open]) {
   min-height: 46px;
 }
 .rd-paper.post-header {
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
-/* A notebook and its margin. At PDF width they read as one continuous page. */
-.rd-writing {
-  --gutter: clamp(40px, 6cqw, 76px);
-  --columns: minmax(0, 1.38fr) minmax(0, 1fr);
-}
+/* The checklist and reference are a pair. Writing is always one column. */
 .rd-skim {
   border-block: 1px solid var(--line);
-  padding-block: 16px 19px;
+  padding-block: 12px 14px;
   scroll-margin-top: 55px;
   color: #404040;
   font-size: 0.875rem;
@@ -815,8 +827,8 @@ body:has(.woosu dialog[open]) {
 }
 .rd-overview {
   display: grid;
-  grid-template-columns: var(--columns);
-  column-gap: var(--gutter);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  column-gap: clamp(26px, 4cqw, 48px);
   row-gap: 16px;
   align-items: start;
 }
@@ -867,20 +879,13 @@ body:has(.woosu dialog[open]) {
   color: #757575;
 }
 .rd-spread {
-  display: grid;
-  grid-template-columns: var(--columns);
-
-  gap: 42px var(--gutter);
-  align-items: start;
-  margin-top: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin-top: 24px;
 }
 .rd-spread > * {
   min-width: 0;
-  position: sticky;
-  top: min(62px, calc(100dvh - var(--pane-height, 0px) - 22px));
-}
-.rd-language {
-  margin-top: 36px;
 }
 .woosu .rd-spread h2 {
   font:
@@ -918,6 +923,29 @@ body:has(.woosu dialog[open]) {
 .rd-margin .rd-part + .rd-part {
   margin-top: 32px;
 }
+.rd-heading label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+.rd-heading label > span[lang='ko'] {
+  font-weight: 500;
+}
+.rd-heading label > [lang='ko'] + [lang='en'] {
+  font-family: var(--serif);
+  color: #616161;
+  font-style: italic;
+}
+.rd-question:focus-within .rd-heading label > span[lang='ko'] {
+  font-weight: 600;
+}
+.rd-question:focus-within .rd-heading label > span[lang='en'] {
+  color: #333;
+}
+.rd-question:hover .rd-line-text:not(:focus) {
+  box-shadow: inset 0 -1px #bdbdbd;
+}
 .rd-heading h3,
 .rd-heading label,
 .rd-old label {
@@ -949,7 +977,7 @@ body:has(.woosu dialog[open]) {
   margin-top: 2px;
 }
 .rd-question {
-  padding: 18px 0 0;
+  padding: 15px 0 0;
   scroll-margin-top: 56px;
 }
 .rd-question:focus-within .rd-source {
@@ -985,10 +1013,10 @@ body:has(.woosu dialog[open]) {
   scroll-margin-block: 82px;
   border-radius: 0;
 }
-.rd-writing .rd-line-text[rows='5'] {
-  min-height: calc(5lh + 22px);
-  padding-block: 11px;
-  font-size: 1.125rem;
+.rd-open-note > .rd-line-text {
+  min-height: calc(3lh + 14px);
+  padding-block: 7px;
+  font-size: 1.1rem;
 }
 .rd-writing .rd-line-text[rows='2'] {
   min-height: calc(2lh + 14px);
@@ -998,8 +1026,10 @@ body:has(.woosu dialog[open]) {
   box-shadow: inset 0 -1px var(--line);
 }
 .rd-question > .rd-line-text {
-  font-size: 1rem;
-  line-height: 1.72;
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  padding: 4px 0 6px;
+  min-height: calc(1lh + 10px);
 }
 .rd-writing .rd-line-text::placeholder,
 .rd-thread .rd-line-text::placeholder {
@@ -1032,39 +1062,22 @@ body:has(.woosu dialog[open]) {
   font-size: 0.875rem;
   color: #555;
 }
+/* Leave room below the paste target for a long sentence on a tall monitor. */
+.rd-writing[data-capturing] .rd-language:last-child {
+  padding-bottom: max(0px, calc(48dvh - 7rem));
+}
 .rd-language h2 {
   margin-bottom: 6px;
 }
 .rd-language .fr-writing {
   margin-top: 36px;
 }
-@container page (max-width: 935px) {
+@container page (max-width: 740px) {
   .rd-leaf {
-    width: min(680px, calc(100% - 54px));
+    margin-inline: auto;
   }
-  .rd-spread {
-    display: flex;
-    flex-direction: column;
-    gap: 36px;
-  }
-  .rd-spread > *,
-  .rd-manuscript > * {
-    width: 100%;
-    position: static;
-  }
-  .rd-manuscript {
-    display: contents;
-  }
-  .rd-language {
-    order: 1;
-    margin-top: 0;
-  }
-  .rd-overview {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr);
-    column-gap: 24px;
-  }
-  .rd-writing .rd-line-text[rows='5'] {
-    min-height: calc(3lh + 22px);
+  .woosu .rd-toolbar {
+    gap: 14px;
   }
 }
 @container page (max-width: 690px) {
@@ -1144,7 +1157,7 @@ body:has(.woosu dialog[open]) {
 @container page (max-width:740px) {
   .rd-leaf {
     width: calc(100% - 36px);
-    padding: 18px 0 56px;
+    padding: 2px 0 56px;
   }
   .rd-toolbar {
     gap: 15px;
@@ -1207,12 +1220,6 @@ body:has(.woosu dialog[open]) {
   .rd-toolbar,
   .rd-meta {
     gap: 10px;
-  }
-  .rd-toolbar .rd-float svg {
-    display: block;
-  }
-  .rd-toolbar .rd-float span {
-    display: none;
   }
 }
 @media (max-width: 879px) {
@@ -1468,26 +1475,38 @@ body:has(.woosu dialog[open]) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.rd-toolbar {
-  flex-wrap: wrap;
-  row-gap: 0;
-}
 @container page (max-width:670px) {
-  .rd-toolbar {
-    gap: 0 10px;
+  .woosu .rd-toolbar {
+    gap: 0 12px;
+  }
+  .rd-heading label {
+    display: block;
+  }
+  .rd-heading label > [lang='ko'] + [lang='en'] {
+    margin-top: 2px;
   }
 
   .fr-meta {
     gap: 5px 8px;
   }
 }
+@container page (max-width:380px) {
+  .woosu .rd-toolbar {
+    gap: 0 9px;
+  }
+  .woosu .rd-toolbar .rd-sync:not(.rd-error) {
+    font-size: 0.75rem;
+  }
+  .woosu .rd-toolbar:has(.rd-error) {
+    flex-wrap: wrap;
+  }
+}
+@container page (max-width:350px) {
+  .woosu .rd-toolbar {
+    flex-wrap: wrap;
+  }
+}
 @container page (max-width:440px) {
-  .rd-toolbar .rd-float svg {
-    display: block;
-  }
-  .rd-toolbar .rd-float span {
-    display: none;
-  }
   .fr-meta select {
     flex-basis: 88px;
   }

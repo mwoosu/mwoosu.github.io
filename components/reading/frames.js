@@ -207,6 +207,12 @@ export function validFrameFocus(focus, frames) {
 export function editFrame(b, id, patch) {
   return framePatch(framesOf(b).map((f) => (f.id === id ? { ...f, ...patch } : f)));
 }
+// Only persist an additional frame after the reader starts writing.
+export function captureTarget(b, id) {
+  const vacant = framesOf(b).find(isEmpty);
+  return { field: frameName(vacant?.id ?? id, 'quote'), draft: vacant ? null : newFrame(id) };
+}
+
 export function appendFrame(b, id, quote) {
   const frames = framesOf(b);
   const vacant = frames.find(isEmpty);

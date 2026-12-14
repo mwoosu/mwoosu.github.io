@@ -170,6 +170,7 @@ import {
   editFrame,
   makeSlot,
   appendFrame,
+  captureTarget,
 } from '../components/reading/frames.js';
 
 test('Old notes retain their exact phrase, cue, draft and snapshot after the first new capture', () => {
@@ -267,4 +268,20 @@ test('A checklist is not a writing assignment. Returning opens with the readerâ€
   assert.equal(hasReading({ ...blank, phrase: 'In contrast to [ ]' }), true);
   assert.equal(readingPreview({ ...blank, phrase: 'In contrast to [ ]' }), 'In contrast to [ ]');
   assert.equal(readingPreview({ ...blank, focus: 'note' }), '');
+});
+
+test('A paste jump reuses an empty slot or offers an unsaved draft without changing older quotes', () => {
+  const entry = { ...newFrame('saved'), quote: 'A passage to remember.' };
+  const record = { frames: [entry] };
+  assert.deepEqual(captureTarget(record, 'next'), {
+    field: 'frame.next.quote',
+    draft: newFrame('next'),
+  });
+  assert.deepEqual(record.frames, [entry]);
+  assert.deepEqual(captureTarget({ frames: [entry, newFrame('blank')] }, 'next'), {
+    field: 'frame.blank.quote',
+    draft: null,
+  });
+  assert.deepEqual(captureTarget(blank, 'next'), { field: 'frame.first.quote', draft: null });
+  assert.equal(captureTarget({ phrase: 'When [x] changes, [y] rises.' }, 'next').draft.id, 'next');
 });

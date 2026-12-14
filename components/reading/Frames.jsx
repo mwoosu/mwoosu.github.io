@@ -210,8 +210,11 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
     </article>
   );
 }
-export function FrameEditor(props) {
+export function FrameEditor({ pending, ...props }) {
   const { b, edit } = props;
+  const frames = framesOf(b);
+  // A jump to the paste target must not create an empty saved entry.
+  const draft = pending && !frames.some((f) => f.id === pending.id) ? pending : null;
   function add(e) {
     const doc = e.currentTarget.ownerDocument;
     const patch = appendFrame(b, crypto.randomUUID());
@@ -225,10 +228,16 @@ export function FrameEditor(props) {
   return (
     <div className="fr-writing">
       <h2>{props.lang === 'en' ? 'Sentence patterns' : '문장 틀'}</h2>
-      {framesOf(b).map((f, i) => (
-        <Frame key={f.id} f={f} index={i} {...props} />
+      {(draft ? [...frames, draft] : frames).map((f, i) => (
+        <Frame
+          key={f.id}
+          f={f}
+          index={i}
+          {...props}
+          b={f === draft ? { ...b, frames: [...frames, draft] } : b}
+        />
       ))}
-      {framesOf(b).every((f) => !isEmpty(f)) && (
+      {!draft && frames.every((f) => !isEmpty(f)) && (
         <button className="fr-add" type="button" onClick={add}>
           + 한 문장 더
         </button>

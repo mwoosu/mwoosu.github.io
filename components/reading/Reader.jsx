@@ -1,15 +1,14 @@
 'use client';
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Paper from './Paper.jsx';
 import { FrameEditor } from './Frames.jsx';
-import { appendFrame, frameName, framesOf } from './frames.js';
+import { appendFrame, captureTarget, frameName, framesOf } from './frames.js';
 import { SiteHeader } from '../SiteHeader';
 import { checkedAt, fiveCs, hasReading, journalRows, skim, skimFlags } from './questions.js';
 import { sources } from './references.js';
 
 const icons = {
-  float: 'M4 17H2V4h19v5M10 12h12v9H10zM5 7l4 4M5 11h4V7',
   mark: 'M6 3h12v18l-6-4-6 4z',
   pdf: 'M5 2h9l5 5v15H5zM14 2v6h5M8 13h8m-8 4h6',
   more: 'M5 12h.2M12 12h.2M19 12h.2',
@@ -38,6 +37,30 @@ function Out({ href, children, ...props }) {
     </a>
   );
 }
+// Asking for a separate window leaves the notebook in place. Modifier clicks
+// and small screens keep the browser's ordinary link behaviour.
+function openOriginal(event) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
+    return;
+  const { availWidth, availHeight, availLeft = 0, availTop = 0 } = window.screen;
+  if (availWidth < 1200) return;
+  const width = Math.floor(availWidth / 2);
+  event.preventDefault();
+  window.open(
+    event.currentTarget.href,
+    '_blank',
+    [
+      'popup',
+      'noopener',
+      'noreferrer',
+      'width=' + width,
+      'height=' + availHeight,
+      'left=' + availLeft,
+      'top=' + availTop,
+    ].join(','),
+  );
+}
+
 function Pair({ text, lang }) {
   return (
     <>
@@ -101,21 +124,11 @@ function Line({
   );
 }
 
-function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast }) {
+function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, capture }) {
   const sheet = useRef(null);
   const initial = useRef(
     cursor.current?.name || (b.focus === 'draft' ? frameName(framesOf(b)[0].id, 'mine') : b.focus),
   );
-  // Let the shorter column follow the reader, without trapping scroll inside a pane.
-  useLayoutEffect(() => {
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        entry.target.style.setProperty('--pane-height', entry.contentRect.height + 'px');
-      }
-    });
-    sheet.current.querySelectorAll('.rd-spread > *').forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
   const earlier = useRef(b.answers);
   const rows = journalRows(list, earlier.current);
   const flags = skimFlags(b.skim);
@@ -138,7 +151,7 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast }) 
       if (pos?.name === name) el.setSelectionRange(pos.start, pos.end);
       const rect = el.getBoundingClientRect();
       if (rect.top < 48 || rect.top > w.innerHeight - 64) {
-        el.scrollIntoView({ block: w.innerWidth > 935 ? 'end' : 'center', behavior: 'instant' });
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
       }
     });
     return () => w.cancelAnimationFrame(frame);
@@ -225,6 +238,7 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast }) 
     <div
       ref={sheet}
       className="rd-writing"
+      data-capturing={capture ? true : undefined}
       onKeyDown={(e) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && !e.nativeEvent.isComposing) {
           e.preventDefault();
@@ -234,58 +248,40 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast }) 
     >
       {!returning && guide}
       <div className="rd-spread">
-        <div className="rd-manuscript">
-          <section className="rd-open-note" aria-labelledby="note-heading">
-            <div className="rd-part-heading">
-              <h2 id="note-heading">
-                <label htmlFor="line-note">{english ? 'Reading notes' : '읽으며 든 생각'}</label>
-              </h2>
-              {returning && <a href="#reading-guide">{english ? 'First pass' : '처음 훑기'}</a>}
-            </div>
-            {line(
-              'note',
-              english ? 'Reading notes' : '읽으며 든 생각',
-              english ? 'What made me pause?' : '어디에서 눈길이 멈췄나?',
-              false,
-              5,
-            )}
-            <div className="rd-thread">
-              <label htmlFor="line-bookmark">
-                <Icon name="mark" size={15} />
-                {english ? 'Resume' : '이어서'}
-              </label>
-              <Line
-                name="bookmark"
-                label={english ? 'Resume here' : '다음에 이어 볼 곳'}
-                value={b.bookmark}
-                flush={flush}
-                remember={remember}
-                rows={1}
-                write={(text) => edit({ bookmark: text })}
-                placeholder={
-                  english ? 'A page or a question to return to' : '다음에 볼 쪽이나 남은 질문'
-                }
-              />
-            </div>
-          </section>
-          <section
-            className="rd-part rd-language"
-            aria-label={english ? 'Excerpts and writing' : '발췌와 영작'}
-          >
-            <h2>
-              <label htmlFor="line-excerpts">{english ? 'Excerpts' : '원문 메모'}</label>
+        <section className="rd-open-note" aria-labelledby="note-heading">
+          <div className="rd-part-heading">
+            <h2 id="note-heading">
+              <label htmlFor="line-note">{english ? 'Reading notes' : '읽으며 든 생각'}</label>
             </h2>
-            {line(
-              'excerpts',
-              '원문 메모',
-              english ? 'A passage and its page number' : '나중에 다시 볼 대목과 쪽수',
-              false,
-              2,
-            )}
-            <FrameEditor {...{ b, edit, flush, lang, Line, remember, toast }} />
-          </section>
-        </div>
-        <aside
+            {returning && <a href="#reading-guide">{english ? 'First pass' : '처음 훑기'}</a>}
+          </div>
+          {line(
+            'note',
+            english ? 'Reading notes' : '읽으며 든 생각',
+            english ? 'What made me pause?' : '어디에서 눈길이 멈췄나?',
+            false,
+            3,
+          )}
+          <div className="rd-thread">
+            <label htmlFor="line-bookmark">
+              <Icon name="mark" size={15} />
+              {english ? 'Resume' : '이어서'}
+            </label>
+            <Line
+              name="bookmark"
+              label={english ? 'Resume here' : '다음에 이어 볼 곳'}
+              value={b.bookmark}
+              flush={flush}
+              remember={remember}
+              rows={1}
+              write={(text) => edit({ bookmark: text })}
+              placeholder={
+                english ? 'A page or a question to return to' : '다음에 볼 쪽이나 남은 질문'
+              }
+            />
+          </div>
+        </section>
+        <section
           className="rd-margin"
           aria-label={english ? 'Reading questions' : '읽으며 생각할 질문'}
         >
@@ -305,7 +301,26 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast }) 
               {questions.map(item)}
             </section>
           ))}
-        </aside>
+        </section>
+        <section
+          className="rd-part rd-language"
+          aria-label={english ? 'Excerpts and writing' : '발췌와 영작'}
+        >
+          <h2>
+            <label htmlFor="line-excerpts">{english ? 'Excerpts' : '원문 메모'}</label>
+          </h2>
+          {line(
+            'excerpts',
+            '원문 메모',
+            english ? 'A passage and its page number' : '나중에 다시 볼 대목과 쪽수',
+            false,
+            2,
+          )}
+          <FrameEditor
+            {...{ b, edit, flush, lang, Line, remember, toast }}
+            pending={capture?.draft}
+          />
+        </section>
       </div>
       {returning && guide}
     </div>
@@ -354,6 +369,7 @@ export default function Reader({
   connect,
   toast,
   target,
+  toolsRef,
 }) {
   // Stable for this session. Writing the first line must never move the page.
   const [returning] = useState(() => hasReading(b));
@@ -400,6 +416,49 @@ export default function Reader({
     });
     return () => window.cancelAnimationFrame(timer);
   }, [target]);
+  const [capture, setCapture] = useState(null);
+  const quoteId = capture?.field;
+  useLayoutEffect(() => {
+    if (!quoteId) return;
+    const el = document.getElementById('line-' + quoteId);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [quoteId]);
+  useEffect(() => {
+    if (capture?.draft && b.frames?.some((f) => f.id === capture.draft.id)) {
+      setCapture((prev) => prev && { ...prev, draft: null });
+    }
+  }, [b.frames, capture]);
+  function capturePhrase() {
+    const target = captureTarget(b, crypto.randomUUID());
+    const active = document.activeElement;
+    const position = active?.matches('textarea[data-field]') ? active : null;
+    setCapture({
+      ...target,
+      previous: b.focus,
+      scroll: window.scrollY,
+      position,
+    });
+  }
+  function returnToNotes() {
+    setCapture(null);
+    if (capture.position?.isConnected) {
+      capture.position.focus({ preventScroll: true });
+    } else {
+      document.activeElement?.blur();
+    }
+    // Returning from an excerpt should preserve the previous reading position on reload.
+    if (
+      capture.previous &&
+      !capture.previous.startsWith('frame.') &&
+      capture.previous !== 'draft' &&
+      b.focus?.startsWith('frame.')
+    ) {
+      edit({ focus: capture.previous });
+    }
+    flush();
+    window.scrollTo({ top: capture.scroll, behavior: 'instant' });
+  }
   function dock() {
     flush();
     holder.current?.close();
@@ -407,6 +466,7 @@ export default function Reader({
     setSide(null);
   }
   function modal(name) {
+    setCapture(null);
     if (side) dock();
     open(name);
   }
@@ -460,6 +520,15 @@ export default function Reader({
     setInline(false);
     setViewer(url);
   }
+  useImperativeHandle(toolsRef, () => ({
+    pop,
+    load,
+    reusePdf() {
+      setInline(false);
+      setViewer(pdf);
+    },
+    capturePhrase,
+  }));
   const name = x?.title === b.title ? x.short : b.title;
   const back = 'https://woosu.dev';
   const sync = (
@@ -475,43 +544,28 @@ export default function Reader({
     <header className="rd-paper post-header">
       <div className="rd-meta">
         {b.ref && <time>{b.ref}</time>}
-        {paperLink && !viewer && <Out href={paperLink}>원문 보기</Out>}
-        {!viewer &&
-          (attached && pdf.startsWith('blob:') ? (
-            <button
-              onClick={() => {
-                setViewer(pdf);
-                setInline(false);
-              }}
-            >
-              PDF 나란히
-            </button>
-          ) : (
-            <label className="fileBtn" title="기기에서만 열고 서버로 전송하지 않습니다.">
-              PDF 열기
-              <input
-                type="file"
-                accept=".pdf,application/pdf"
-                onChange={(e) => load(e.target.files[0])}
-              />
-            </label>
-          ))}
+        {paperLink && !viewer && (
+          <Out href={paperLink} onClick={openOriginal} title="원문을 별도 창으로 열기">
+            원문 새 창
+          </Out>
+        )}
       </div>
       <h1 ref={paperTitle} title={b.title}>
         {b.title}
       </h1>
     </header>
   );
-  const writerPane = <ReadingSheet {...{ b, list, edit, lang, flush, cursor, toast, returning }} />;
-  const floatLabel = side ? '창 합치기' : inline ? '분할 닫기' : '옆에 띄우기';
+  const writerPane = (
+    <ReadingSheet {...{ b, list, edit, lang, flush, cursor, toast, returning, capture }} />
+  );
+  const floatLabel = side ? '창 합치기' : '분할 닫기';
   const action = (
     <button
       className="rd-float"
       onClick={pop}
       aria-label={floatLabel}
-      title={side ? '원래 창으로 돌아가기' : '질문과 답을 작은 창에 띄우기'}
+      title={side ? '원래 창으로 돌아가기' : '분할 닫기'}
     >
-      <Icon name="float" size={18} />
       <span>{floatLabel}</span>
     </button>
   );
@@ -532,7 +586,18 @@ export default function Reader({
         </button>
       )}
       {sync}
-      {action}
+      {inline ? (
+        action
+      ) : (
+        <button
+          className="rd-grab"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={capture ? returnToNotes : capturePhrase}
+          title={capture ? '원래 위치로 돌아가기 (Esc)' : '복사한 문장을 붙여 넣을 자리로 이동'}
+        >
+          {capture ? '읽던 곳으로' : '문장 담기'}
+        </button>
+      )}
       <button
         onClick={() => modal('pdf')}
         title="모아보기 및 피드백 PDF"
@@ -550,6 +615,12 @@ export default function Reader({
       <SiteHeader home={back} reading />
       <main
         className={'rd-shell' + (onlyPDF ? ' rd-split' : '') + (side ? ' rd-detached' : '')}
+        onKeyDown={(e) => {
+          if (capture && e.key === 'Escape' && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            returnToNotes();
+          }
+        }}
         onDragOver={(e) => {
           if (e.dataTransfer.types.includes('Files')) {
             e.preventDefault();
