@@ -1,4 +1,4 @@
-import { frameSections } from './frames.js';
+import { frameSections, framesOf, hasText } from './frames.js';
 import { common, sources } from './references.js';
 
 // Keshav (2016), §2.1. The five Cs guide a decision, not five more assignments.
@@ -193,6 +193,38 @@ export function journalRows(list, answers = {}) {
     main.get(related(q)).prior.push(q);
   }
   return rows;
+}
+
+// Use what the reader kept, never how many prompts they completed.
+export function hasReading(b) {
+  return !!(
+    b.done ||
+    b.bookmark?.trim() ||
+    b.note?.trim() ||
+    b.excerpts?.trim() ||
+    Object.values(b.answers || {}).some((v) => v.trim()) ||
+    framesOf(b).some(hasText)
+  );
+}
+
+export function readingPreview(b) {
+  const texts = [
+    b.bookmark,
+    b.answers?.[b.focus],
+    b.focus === 'excerpts' && b.excerpts,
+    ...framesOf(b).flatMap((f) =>
+      ['quote', 'mine', 'pattern', 'cue', 'reuse']
+        .filter((k) => 'frame.' + f.id + '.' + k === b.focus)
+        .map((k) => f[k]),
+    ),
+    b.note,
+    b.answers?.g8,
+    ...Object.values(b.answers || {}),
+    b.excerpts,
+    ...framesOf(b).flatMap((f) => [f.mine, f.pattern, f.quote]),
+  ];
+  const text = texts.find((v) => typeof v === 'string' && v.trim());
+  return text?.trim().replace(/\s+/g, ' ').slice(0, 140) || '';
 }
 
 export function writtenSections(b, list) {

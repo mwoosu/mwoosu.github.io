@@ -5,12 +5,13 @@ import Paper from './Paper.jsx';
 import { FrameEditor } from './Frames.jsx';
 import { appendFrame, frameName, framesOf } from './frames.js';
 import { SiteHeader } from '../SiteHeader';
-import { checkedAt, fiveCs, journalRows, skim, skimFlags } from './questions.js';
+import { checkedAt, fiveCs, hasReading, journalRows, skim, skimFlags } from './questions.js';
 import { sources } from './references.js';
 
 const icons = {
   float: 'M4 17H2V4h19v5M10 12h12v9H10zM5 7l4 4M5 11h4V7',
   mark: 'M6 3h12v18l-6-4-6 4z',
+  pdf: 'M5 2h9l5 5v15H5zM14 2v6h5M8 13h8m-8 4h6',
   more: 'M5 12h.2M12 12h.2M19 12h.2',
 };
 function Icon({ name, size = 16 }) {
@@ -100,11 +101,21 @@ function Line({
   );
 }
 
-function ReadingSheet({ b, edit, lang, list, flush, cursor, bank, toast }) {
+function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast }) {
   const sheet = useRef(null);
   const initial = useRef(
     cursor.current?.name || (b.focus === 'draft' ? frameName(framesOf(b)[0].id, 'mine') : b.focus),
   );
+  // Let the shorter column follow the reader, without trapping scroll inside a pane.
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        entry.target.style.setProperty('--pane-height', entry.contentRect.height + 'px');
+      }
+    });
+    sheet.current.querySelectorAll('.rd-spread > *').forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
   const earlier = useRef(b.answers);
   const rows = journalRows(list, earlier.current);
   const flags = skimFlags(b.skim);
@@ -120,28 +131,28 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, bank, toast }) {
     const el = Array.from(sheet.current.querySelectorAll('textarea')).find(
       (t) => t.dataset.field === name,
     );
-    if (!el) return;
+    if (!el || (b.bookmark?.trim() && !cursor.current)) return;
     const w = el.ownerDocument.defaultView;
     const frame = w.requestAnimationFrame(() => {
       const pos = cursor.current;
       if (pos?.name === name) el.setSelectionRange(pos.start, pos.end);
       const rect = el.getBoundingClientRect();
-      if (rect.top < 42 || rect.top > w.innerHeight - 64) {
-        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      if (rect.top < 48 || rect.top > w.innerHeight - 64) {
+        el.scrollIntoView({ block: w.innerWidth > 935 ? 'end' : 'center', behavior: 'instant' });
       }
     });
     return () => w.cancelAnimationFrame(frame);
   }, []);
-  function line(name, label, placeholder, answer = false) {
+  function line(name, label, placeholder, answer = false, rows = 1) {
     const value = answer ? b.answers?.[name] : b[name];
     const write = (text) => {
       const patch = answer ? { answers: { ...b.answers, [name]: text } } : { [name]: text };
       edit({ ...patch, focus: name });
     };
-    return <Line {...{ name, label, value, placeholder, write, flush, remember }} />;
+    return <Line {...{ name, label, value, placeholder, write, flush, remember, rows }} />;
   }
   function item(row) {
-    const { key, text, url, cite, stem, number } = row;
+    const { key, text, url, cite, number } = row;
     const label = text[lang === 'en' ? 0 : 1];
     return (
       <section className="rd-question" key={key} data-prompt={key}>
@@ -151,11 +162,11 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, bank, toast }) {
               <Pair text={text} lang={lang} />
             </label>
           </h3>
-          <Out className="rd-source" href={url} title={cite}>
-            Griswold {number}
+          <Out className="rd-source" href={url} title={cite} aria-label={cite}>
+            {number}
           </Out>
         </div>
-        {line(key, label, stem[lang === 'en' ? 0 : 1], true)}
+        {line(key, label, '', true)}
         {row.prior.map((old) => (
           <div key={old.key} className="rd-old">
             <label htmlFor={'line-' + old.key}>
@@ -167,51 +178,34 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, bank, toast }) {
       </section>
     );
   }
-  return (
-    <div
-      ref={sheet}
-      className="rd-writing"
-      onKeyDown={(e) => {
-        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && !e.nativeEvent.isComposing) {
-          e.preventDefault();
-          flush();
-        }
-      }}
-    >
-      <section className="rd-skim" aria-labelledby="skim-heading">
-        <div className="rd-skim-head">
-          <h2 id="skim-heading">
-            {english ? 'First pass' : '처음 훑기'} <span>{english ? '5–10 min' : '5~10분'}</span>
-          </h2>
-          <Out href={sources[0][1] + '#page=1'}>Keshav (2016) §2.1</Out>
+  const guide = (
+    <section id="reading-guide" className="rd-skim" aria-labelledby="skim-heading">
+      <div className="rd-overview">
+        <div>
+          <div className="rd-skim-head">
+            <h2 id="skim-heading">{english ? 'First pass' : '처음 훑기'}</h2>
+            <Out href={sources[0][1] + '#page=1'}>Keshav §2.1</Out>
+          </div>
+          <ol>
+            {skim.map((s, i) => (
+              <li key={s.key}>
+                <label title={lang === 'both' ? s.en : undefined}>
+                  <input
+                    type="checkbox"
+                    checked={flags[i] === '1'}
+                    onChange={() => edit({ skim: checkedAt(b, i) })}
+                  />
+                  {english ? s.en : s.ko}
+                </label>
+              </li>
+            ))}
+          </ol>
         </div>
-        <div className="rd-overview">
-          <div>
-            <h3>{english ? 'Reading order' : '읽는 순서'}</h3>
-            <ol>
-              {skim.map((s, i) => (
-                <li key={s.key}>
-                  <label title={lang === 'both' ? s.en : undefined}>
-                    <input
-                      type="checkbox"
-                      checked={flags[i] === '1'}
-                      onChange={() => edit({ skim: checkedAt(b, i) })}
-                    />
-                    {english ? s.en : s.ko}
-                  </label>
-                </li>
-              ))}
-            </ol>
+        <div>
+          <div className="rd-skim-head">
+            <h2>5C</h2>
           </div>
           <table aria-label={english ? 'Keshav’s five Cs' : 'Keshav의 5C'}>
-            <thead>
-              <tr>
-                <th scope="col">
-                  {english ? 'Criterion' : '기준'} <span>5C</span>
-                </th>
-                <th scope="col">{english ? 'Consider' : '생각해 볼 것'}</th>
-              </tr>
-            </thead>
             <tbody>
               {fiveCs.map((c) => (
                 <tr key={c.term}>
@@ -224,39 +218,96 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, bank, toast }) {
             </tbody>
           </table>
         </div>
-      </section>
-      <section className="rd-open-note">
-        <label htmlFor="line-note">
-          {lang === 'en' ? 'The central claim' : '저자가 하려는 말'}
-        </label>
-        {line(
-          'note',
-          '메모',
-          lang === 'en'
-            ? 'So far, I think the authors are arguing that…'
-            : '여기까지 읽어 보니, 저자들이 말하려는 건…',
-        )}
-      </section>
-      <section className="rd-part" aria-label="논문의 논리">
-        <div className="rd-part-heading">
-          <h2>논문의 논리</h2>
+      </div>
+    </section>
+  );
+  return (
+    <div
+      ref={sheet}
+      className="rd-writing"
+      onKeyDown={(e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          flush();
+        }
+      }}
+    >
+      {!returning && guide}
+      <div className="rd-spread">
+        <div className="rd-manuscript">
+          <section className="rd-open-note" aria-labelledby="note-heading">
+            <div className="rd-part-heading">
+              <h2 id="note-heading">
+                <label htmlFor="line-note">{english ? 'Reading notes' : '읽으며 든 생각'}</label>
+              </h2>
+              {returning && <a href="#reading-guide">{english ? 'First pass' : '처음 훑기'}</a>}
+            </div>
+            {line(
+              'note',
+              english ? 'Reading notes' : '읽으며 든 생각',
+              english ? 'What made me pause?' : '어디에서 눈길이 멈췄나?',
+              false,
+              5,
+            )}
+            <div className="rd-thread">
+              <label htmlFor="line-bookmark">
+                <Icon name="mark" size={15} />
+                {english ? 'Resume' : '이어서'}
+              </label>
+              <Line
+                name="bookmark"
+                label={english ? 'Resume here' : '다음에 이어 볼 곳'}
+                value={b.bookmark}
+                flush={flush}
+                remember={remember}
+                rows={1}
+                write={(text) => edit({ bookmark: text })}
+                placeholder={
+                  english ? 'A page or a question to return to' : '다음에 볼 쪽이나 남은 질문'
+                }
+              />
+            </div>
+          </section>
+          <section
+            className="rd-part rd-language"
+            aria-label={english ? 'Excerpts and writing' : '발췌와 영작'}
+          >
+            <h2>
+              <label htmlFor="line-excerpts">{english ? 'Excerpts' : '원문 메모'}</label>
+            </h2>
+            {line(
+              'excerpts',
+              '원문 메모',
+              english ? 'A passage and its page number' : '나중에 다시 볼 대목과 쪽수',
+              false,
+              2,
+            )}
+            <FrameEditor {...{ b, edit, flush, lang, Line, remember, toast }} />
+          </section>
         </div>
-        {rows.slice(0, 4).map(item)}
-      </section>
-      <section className="rd-part" aria-label="내 생각">
-        <div className="rd-part-heading">
-          <h2>내 생각</h2>
-        </div>
-        {rows.slice(4).map(item)}
-      </section>
-      <section className="rd-part rd-language" aria-label="발췌와 영작">
-        <div className="rd-part-heading">
-          <h2>발췌와 영작</h2>
-        </div>
-        <label htmlFor="line-excerpts">원문 메모</label>
-        {line('excerpts', '원문 메모', '다시 보고 싶은 문장이나 표와 쪽수…')}
-        <FrameEditor {...{ b, edit, flush, lang, Line, remember, bank, toast }} />
-      </section>
+        <aside
+          className="rd-margin"
+          aria-label={english ? 'Reading questions' : '읽으며 생각할 질문'}
+        >
+          {[
+            [english ? 'The argument' : '논문의 논리', rows.slice(0, 4)],
+            [english ? 'My response' : '내 생각', rows.slice(4)],
+          ].map(([heading, questions], i) => (
+            <section className="rd-part" key={i}>
+              <div className="rd-part-heading">
+                <h2>{heading}</h2>
+                {i === 0 && (
+                  <Out href={sources[1][1]} title="How to Read an Engineering Research Paper">
+                    Griswold
+                  </Out>
+                )}
+              </div>
+              {questions.map(item)}
+            </section>
+          ))}
+        </aside>
+      </div>
+      {returning && guide}
     </div>
   );
 }
@@ -298,11 +349,14 @@ export default function Reader({
   warn,
   pdf,
   paperLink,
+  positionKey,
   attached,
   connect,
   toast,
   target,
 }) {
+  // Stable for this session. Writing the first line must never move the page.
+  const [returning] = useState(() => hasReading(b));
   const [side, setSide] = useState(null);
   const [viewer, setViewer] = useState('');
   const [inline, setInline] = useState(false);
@@ -313,6 +367,19 @@ export default function Reader({
     }
   }, [pdf, viewer]);
   const [drag, setDrag] = useState(false);
+  const paperTitle = useRef(null);
+  const [pastTitle, setPastTitle] = useState(false);
+  useEffect(() => {
+    if (side || !paperTitle.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setPastTitle(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+      },
+      { rootMargin: '-46px 0px 0px' },
+    );
+    observer.observe(paperTitle.current);
+    return () => observer.disconnect();
+  }, [side]);
   const holder = useRef(null),
     cursor = useRef(null);
   useEffect(() => {
@@ -408,51 +475,34 @@ export default function Reader({
     <header className="rd-paper post-header">
       <div className="rd-meta">
         {b.ref && <time>{b.ref}</time>}
-        {paperLink ? (
-          <Out href={paperLink}>원문 ↗</Out>
-        ) : (
-          <button onClick={() => modal('edit')}>원문 링크</button>
-        )}
-        {attached && pdf.startsWith('blob:') ? (
-          <button
-            onClick={() => {
-              setViewer(viewer ? '' : pdf);
-              setInline(false);
-            }}
-          >
-            {viewer ? 'PDF 닫기' : 'PDF 나란히'}
-          </button>
-        ) : (
-          <label className="fileBtn" title="기기에서만 열고 서버로 전송하지 않습니다.">
-            내 PDF
-            <input
-              type="file"
-              accept=".pdf,application/pdf"
-              onChange={(e) => load(e.target.files[0])}
-            />
-          </label>
-        )}
-        <button
-          className="rd-bookmark"
-          aria-pressed={!!b.bookmark}
-          aria-label="책갈피"
-          title="책갈피"
-          onClick={() => modal('bookmark')}
-        >
-          <Icon name="mark" size={14} />
-        </button>
+        {paperLink && !viewer && <Out href={paperLink}>원문 보기</Out>}
+        {!viewer &&
+          (attached && pdf.startsWith('blob:') ? (
+            <button
+              onClick={() => {
+                setViewer(pdf);
+                setInline(false);
+              }}
+            >
+              PDF 나란히
+            </button>
+          ) : (
+            <label className="fileBtn" title="기기에서만 열고 서버로 전송하지 않습니다.">
+              PDF 열기
+              <input
+                type="file"
+                accept=".pdf,application/pdf"
+                onChange={(e) => load(e.target.files[0])}
+              />
+            </label>
+          ))}
       </div>
-      <h1 title={b.title}>{b.title}</h1>
-      {b.bookmark && (
-        <button className="rd-savedmark" onClick={() => modal('bookmark')}>
-          {b.bookmark}
-        </button>
-      )}
+      <h1 ref={paperTitle} title={b.title}>
+        {b.title}
+      </h1>
     </header>
   );
-  const writerPane = (
-    <ReadingSheet {...{ b, list, edit, lang, flush, cursor, toast }} bank={() => modal('frames')} />
-  );
+  const writerPane = <ReadingSheet {...{ b, list, edit, lang, flush, cursor, toast, returning }} />;
   const floatLabel = side ? '창 합치기' : inline ? '분할 닫기' : '옆에 띄우기';
   const action = (
     <button
@@ -469,12 +519,18 @@ export default function Reader({
   const toolbar = (
     <div className="rd-toolbar">
       <button className="rd-library" onClick={() => modal('library')} title={name}>
-        ← 서재
-      </button>
-      <button onClick={() => modal('add')} aria-label="논문 추가">
-        + 논문
+        서재
       </button>
       <button onClick={() => modal('frames')}>문장집</button>
+      {pastTitle && (
+        <button
+          className="rd-context"
+          title={b.title}
+          onClick={() => window.scrollTo({ top: 0, behavior: 'instant' })}
+        >
+          {name}
+        </button>
+      )}
       {sync}
       {action}
       <button
@@ -482,7 +538,7 @@ export default function Reader({
         title="모아보기 및 피드백 PDF"
         aria-label="모아보기 및 피드백 PDF"
       >
-        <span className="rd-collect">모아보기 · </span>PDF
+        모아보기
       </button>
       <button onClick={() => modal('tools')} title="더보기" aria-label="더보기">
         <Icon name="more" size={17} />
@@ -515,6 +571,7 @@ export default function Reader({
           <Paper
             key={viewer}
             src={viewer}
+            positionKey={positionKey}
             addFrame={(quote) => {
               edit(appendFrame(b, crypto.randomUUID(), quote));
               toast('원문과 쪽수를 문장집에 담았어요.');
@@ -556,7 +613,7 @@ export default function Reader({
         {side && !viewer && (
           <div className="rd-away">
             {paper}
-            <p>작은 창에서 답을 쓰고 있어요. 원문을 열거나 이곳에 PDF를 놓으세요.</p>
+            <p>노트를 작은 창에 띄웠어요. 이곳에 PDF를 놓아도 돼요.</p>
             <button className="primary" onClick={dock}>
               이 창에서 이어 쓰기
             </button>

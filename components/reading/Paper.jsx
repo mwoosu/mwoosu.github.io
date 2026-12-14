@@ -96,7 +96,7 @@ function Sheet({ index, doc, width, ratio, watch }) {
   );
 }
 
-export default function Paper({ src, close, addQuote, addFrame }) {
+export default function Paper({ src, close, addQuote, addFrame, positionKey }) {
   const rail = useRef(null),
     input = useRef(null);
   const [file, setFile] = useState(null),
@@ -105,6 +105,9 @@ export default function Paper({ src, close, addQuote, addFrame }) {
     [zoom, setZoom] = useState(1);
   const [page, setPage] = useState(1),
     [quote, setQuote] = useState(null);
+  const restored = useRef(false);
+  const fingerprint = file?.doc.fingerprints?.[0];
+  const key = positionKey && fingerprint ? positionKey + '-' + fingerprint : '';
   const move = (number) => {
     const target = Math.min(file?.doc.numPages || 1, Math.max(1, Number(number) || 1));
     const dest = rail.current?.children[target - 1];
@@ -148,10 +151,28 @@ export default function Paper({ src, close, addQuote, addFrame }) {
     };
   }, [src]);
   useEffect(() => {
-    if (!file) return;
-    const frame = requestAnimationFrame(() => move(1));
+    if (!file || !size || restored.current) return;
+    const frame = requestAnimationFrame(() => {
+      let last = 1;
+      try {
+        if (key) last = parseInt(localStorage.getItem(key), 10) || 1;
+      } catch {
+        /* storage disabled */
+      }
+      move(last);
+      restored.current = true;
+    });
     return () => cancelAnimationFrame(frame);
-  }, [file]);
+  }, [file, size, key]);
+  // Saving a page number must not upload the PDF or touch the note revision.
+  useEffect(() => {
+    if (!key || !restored.current) return;
+    try {
+      localStorage.setItem(key, String(page));
+    } catch {
+      /* keep reading without storage */
+    }
+  }, [page, key]);
   function update(e) {
     const el = e.currentTarget;
     const n = Array.from(el.children).findIndex(
@@ -224,7 +245,7 @@ export default function Paper({ src, close, addQuote, addFrame }) {
           </>
         )}
         <a href={src} target="_blank" rel="noreferrer">
-          별도 창 ↗
+          별도 창
         </a>
         <button onClick={close}>닫기</button>
       </div>

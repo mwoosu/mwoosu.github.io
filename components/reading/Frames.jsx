@@ -91,7 +91,8 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
   const [removing, setRemoving] = useState(false);
   const last = useRef(null);
   const root = useRef(null);
-  const model = sampleFor(f.role);
+  const active = useRef(!isEmpty(f));
+  if (!isEmpty(f)) active.current = true;
   function put(changes, key) {
     edit({ ...editFrame(b, f.id, changes), ...(key ? { focus: frameName(f.id, key) } : {}) });
   }
@@ -104,7 +105,7 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
         value={f[key]}
         placeholder={placeholder}
         english={key !== 'cue'}
-        rows={key === 'cue' ? 1 : key === 'pattern' ? 2 : 3}
+        rows={key === 'cue' ? 1 : 2}
         remember={(e) => {
           remember(e);
           if (key === 'pattern' || key === 'quote') last.current = { el: e.currentTarget, key };
@@ -145,78 +146,71 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
   const fid = (key) => 'line-' + frameName(f.id, key);
   return (
     <article className="fr-entry" ref={root} aria-label={'문장 틀 ' + (index + 1)}>
-      <div className="fr-meta">
-        <Choices role={f.role} section={f.section} change={put} />
-        <input
-          type="text"
-          maxLength={35}
-          aria-label="원문 쪽수"
-          value={f.page}
-          placeholder="쪽수"
-          title="원문 쪽수"
-          onChange={(e) => put({ page: e.target.value })}
-          onBlur={flush}
-        />
-        {(!isEmpty(f) || index > 0) && (
-          <button className="fr-del" type="button" onClick={() => setRemoving(true)}>
-            삭제
-          </button>
-        )}
-      </div>
-      {removing && (
-        <div className="fr-top" role="alert">
-          이 표현과 영작을 지울까요?<button onClick={() => setRemoving(false)}>취소</button>
-          <button onClick={remove}>지우기</button>
-        </div>
+      {field(
+        'quote',
+        '원문 문장',
+        lang === 'en' ? 'Paste a sentence worth borrowing' : '내 글에도 쓰고 싶은 문장을 붙여 넣기',
       )}
-      <label htmlFor={fid('quote')}>원문</label>
-      {field('quote', '원문 문장', 'PDF에서 고르거나 한 문장을 붙여 넣으세요.')}
-      <div className="fr-top">
-        <label htmlFor={fid('pattern')}>외울 틀</label>
-        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={slot}>
-          선택한 부분을 [ ]로
-        </button>
-      </div>
-      {field('pattern', '외울 틀', '바꿔 쓸 부분만 [ ]로 남겨 보세요.')}
-      {(index === 0 || f.role) && (
-        <Example
-          model={model}
-          lang={lang}
-          apply={
-            !f.pattern.trim()
-              ? (m) => {
-                  put({ role: m.key, pattern: m.form, cue: f.cue || m.ko }, 'pattern');
-                  aim('pattern');
-                }
-              : null
-          }
-        />
-      )}
-      <label htmlFor={fid('cue')}>우리말 단서</label>
-      {field('cue', '우리말 단서', '어떤 말을 하고 싶을 때 쓸까?')}
-      <label htmlFor={fid('mine')}>내 연구로 한 문장</label>
-      {field('mine', '내 영작', '이번 실험에서 실제로 한 일을 영어로…')}
-      {f.mine.trim() && (!f.before || f.before !== f.mine) && (
-        <button type="button" onClick={() => put({ before: f.mine })}>
-          {f.before ? '수정 전 문장 갱신' : '수정 전 문장 남기기'}
-        </button>
-      )}
-      {f.before && (
-        <blockquote>
-          <small>수정 전</small>
-          <p lang="en">{f.before}</p>
-        </blockquote>
-      )}
-      {reuseSeen.current && (
+      {active.current && (
         <>
-          <label htmlFor={fid('reuse')}>문장집에서 다시 쓴 문장</label>
-          {field('reuse', '다시 쓴 문장', '다른 상황에 써 보기…')}
+          <div className="fr-meta">
+            <Choices role={f.role} section={f.section} change={put} />
+            <input
+              type="text"
+              maxLength={35}
+              aria-label="원문 쪽수"
+              value={f.page}
+              placeholder="쪽수"
+              title="원문 쪽수"
+              onChange={(e) => put({ page: e.target.value })}
+              onBlur={flush}
+            />
+            {(!isEmpty(f) || index > 0) && (
+              <button className="fr-del" type="button" onClick={() => setRemoving(true)}>
+                삭제
+              </button>
+            )}
+          </div>
+          {removing && (
+            <div className="fr-top" role="alert">
+              이 표현과 영작을 지울까요?<button onClick={() => setRemoving(false)}>취소</button>
+              <button onClick={remove}>지우기</button>
+            </div>
+          )}
+          <div className="fr-top">
+            <label htmlFor={fid('pattern')}>외울 틀</label>
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={slot}>
+              선택한 부분을 [ ]로
+            </button>
+          </div>
+          {field('pattern', '외울 틀', '바꿔 쓸 부분만 [ ]로 남겨 보세요.')}
+          <label htmlFor={fid('cue')}>우리말 단서</label>
+          {field('cue', '우리말 단서', '어떤 말을 하고 싶을 때 쓸까?')}
+          <label htmlFor={fid('mine')}>내 연구로 한 문장</label>
+          {field('mine', '내 영작', '이번 실험에서 실제로 한 일을 영어로…')}
+          {f.mine.trim() && (!f.before || f.before !== f.mine) && (
+            <button type="button" onClick={() => put({ before: f.mine })}>
+              {f.before ? '수정 전 문장 갱신' : '수정 전 문장 남기기'}
+            </button>
+          )}
+          {f.before && (
+            <blockquote>
+              <small>수정 전</small>
+              <p lang="en">{f.before}</p>
+            </blockquote>
+          )}
+          {reuseSeen.current && (
+            <>
+              <label htmlFor={fid('reuse')}>문장집에서 다시 쓴 문장</label>
+              {field('reuse', '다시 쓴 문장', '다른 상황에 써 보기…')}
+            </>
+          )}
         </>
       )}
     </article>
   );
 }
-export function FrameEditor({ bank, ...props }) {
+export function FrameEditor(props) {
   const { b, edit } = props;
   function add(e) {
     const doc = e.currentTarget.ownerDocument;
@@ -230,27 +224,29 @@ export function FrameEditor({ bank, ...props }) {
   }
   return (
     <div className="fr-writing">
-      <div className="fr-top">
-        <h3>문장 틀</h3>
-        <button type="button" onClick={bank}>
-          전체 문장집
-        </button>
-      </div>
-      <p className="fr-help">
-        다른 논문에서도 쓸 표현을 골라요. 동사와 전치사는 함께 남기고, 주제에 따라 바뀌는 말을
-        선택하세요.
-      </p>
+      <h2>{props.lang === 'en' ? 'Sentence patterns' : '문장 틀'}</h2>
       {framesOf(b).map((f, i) => (
         <Frame key={f.id} f={f} index={i} {...props} />
       ))}
-      <button className="fr-add" type="button" onClick={add}>
-        + 한 문장 더
-      </button>
+      {framesOf(b).every((f) => !isEmpty(f)) && (
+        <button className="fr-add" type="button" onClick={add}>
+          + 한 문장 더
+        </button>
+      )}
     </div>
   );
 }
 
-export function FrameBank({ records, save, flush, status, showEntry, openCurrent }) {
+export function FrameBank({
+  records,
+  save,
+  flush,
+  status,
+  showEntry,
+  openCurrent,
+  useExample,
+  lang,
+}) {
   const [filters, setFilters] = useState({ role: '', section: '' });
   const [q, setQ] = useState('');
   const [hide, setHide] = useState(false);
@@ -261,9 +257,7 @@ export function FrameBank({ records, save, flush, status, showEntry, openCurrent
     <div className="fr-bank">
       <div className="fr-top fr-intro">
         <p className="fr-help">
-          {any
-            ? '쓰려는 뜻으로 찾아보세요. 다른 날에는 우리말 단서만 보고 새 문장을 써 봐요.'
-            : '논문 아래에서 원문이나 틀을 한 줄만 적어도 여기에 모여요. 쓰임을 고르면 기본 예시도 볼 수 있어요.'}
+          {any ? '다시 쓸 표현을 쓰임별로 찾아보세요.' : '원문을 한 문장만 옮겨도 여기에 모여요.'}
         </p>
         <button onClick={openCurrent}>이 논문에 적기</button>
       </div>
@@ -335,7 +329,9 @@ export function FrameBank({ records, save, flush, status, showEntry, openCurrent
         </article>
       ))}
       {!found.length && any && <p className="meta">조건에 맞는 기록이 없어요.</p>}
-      {!hide && (!any || (!found.length && role)) && <Example model={sampleFor(role)} />}
+      {!hide && (!any || role) && (
+        <Example lang={lang} model={sampleFor(role)} apply={useExample} />
+      )}
       <footer>
         <p>
           일반적인 어순과 어울리는 단어만 가져오세요. 다른 연구의 아이디어나 결과를 쓸 때는 원

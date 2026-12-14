@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { load } from 'js-yaml';
 import {
   journalRows,
+  hasReading,
+  readingPreview,
   blogDraft,
   buildQuestions,
   checkedAt,
@@ -254,4 +256,15 @@ test('Entries are validated and examples do not enter the notebook by default', 
     );
   }
   assert.deepEqual(frameSections(blank), []);
+});
+
+test('A checklist is not a writing assignment. Returning opens with the reader’s own words.', () => {
+  assert.equal(hasReading({ ...blank, skim: '11111' }), false);
+  const b = { ...blank, note: 'A claim', answers: { g7: '  Why\n does this work? ' }, focus: 'g7' };
+  assert.equal(hasReading(b), true);
+  assert.equal(readingPreview(b), 'Why does this work?');
+  assert.equal(readingPreview({ ...b, bookmark: 'p. 4' }), 'p. 4');
+  assert.equal(hasReading({ ...blank, phrase: 'In contrast to [ ]' }), true);
+  assert.equal(readingPreview({ ...blank, phrase: 'In contrast to [ ]' }), 'In contrast to [ ]');
+  assert.equal(readingPreview({ ...blank, focus: 'note' }), '');
 });
