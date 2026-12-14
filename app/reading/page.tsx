@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 // GitHub Pages is static. Only the authenticated origin mounts the editor.
 // A fixed destination keeps all query strings, paper titles and fragments out.
-const room = 'https://mwoosu-fieldnotes.mwoosu.chatgpt.site/reading/';
+const room = 'https://reading.woosu.dev/';
 
 export default function ReadingPage() {
   return (

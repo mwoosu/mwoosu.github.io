@@ -31,7 +31,7 @@ jobs:
       - run: npm run build
         env:
           GITHUB_PAGES: 'true'
-          NEXT_PUBLIC_SITE_URL: https://mwoosu.github.io
+          NEXT_PUBLIC_SITE_URL: https://woosu.dev
       - run: node scripts/prepare-pages.mjs
       - uses: actions/upload-pages-artifact@v3
         with:

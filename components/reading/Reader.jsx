@@ -394,7 +394,7 @@ export default function Reader({
     setViewer(url);
   }
   const name = x?.title === b.title ? x.short : b.title;
-  const back = 'https://mwoosu.github.io';
+  const back = 'https://woosu.dev';
   const sync = (
     <button
       onClick={save}
