@@ -95,15 +95,6 @@ const first = {
   cite: 'Keshav §2.1 응용',
   url: sources[0][1] + '#page=1',
 };
-const starts = [
-  ['I want to know whether…', '이 논문을 읽고 나면, 나는 …을 알 수 있을까?'],
-  ['Earlier approaches could not… The authors…', '기존 방법은 …에서 막혔다. 저자들은 …을 바꿨다.'],
-  [
-    'The result holds when… It is still unclear whether…',
-    '…라는 조건에서는 …을 확인했다. 다만 …까지는 알 수 없다.',
-  ],
-  ['In my next experiment, I would…', '내 실험에서는 …을 바꿔서 …을 확인해 보고 싶다.'],
-];
 const depthLabels = [
   '연구 동기',
   '제안한 해법',
@@ -135,7 +126,7 @@ export function validAnswers(value) {
 
 // The stable keys survive a changed display language, a re-ordered prompt or a renamed paper.
 export function buildQuestions(x) {
-  const list = [{ ...first, start: starts[0], children: [] }];
+  const list = [{ ...first, children: [] }];
   core.forEach((group, i) => {
     const prompts = group.follow.map((q, j) => ({
       ...q,
@@ -162,7 +153,6 @@ export function buildQuestions(x) {
       : [];
     list.push({
       ...group,
-      start: starts[i + 1],
       cite: 'Griswold ' + group.ids.join('·') + ' 응용',
       children: [...specific, ...prompts].map((q) => ({ ...q, parent: group.key })),
     });
@@ -170,33 +160,29 @@ export function buildQuestions(x) {
   return list;
 }
 export const flatten = (list) => list.flatMap((group) => [group, ...group.children]);
-export const hasText = (b, q) => !!b.answers?.[q.key]?.trim();
-export const hasGroup = (b, q) => hasText(b, q) || q.children.some((t) => hasText(b, t));
-
+// Reading status is independent of the writing surface. An existing paper
+// resumes its last page, a new one always starts as an ordinary blank note.
 export function activeKey(b, list) {
-  if (b.done) return 'summary';
-  if (['summary', 'note', 'draft', 'excerpts'].includes(b.focus)) return b.focus;
   const items = flatten(list);
-  if (items.some((q) => q.key === b.focus)) return b.focus;
+  if (['summary', 'note', 'draft', 'excerpts'].includes(b.focus) || items.some((q) => q.key === b.focus))
+    return b.focus;
   if (b.prompt === 'off') return 'note';
   if (items.some((q) => q.key === b.prompt)) return b.prompt;
-  if (b.stage && coreKeys.includes(b.stage)) return b.stage;
-  if (b.note.trim()) return 'note';
-  return b.stage === 'core' || b.draft.trim() || b.excerpts.trim() ? 'approach' : 'skim';
+  if (coreKeys.includes(b.stage)) return b.stage;
+  return 'note';
 }
 
 export function writtenSections(b, list) {
-  const used = new Set();
-  const pairs = flatten(list).map((q) => {
-    used.add(q.key);
-    return [q.key, q.text[1], b.answers?.[q.key]];
-  });
-  // Keep answers available even when importing a backup without its original catalog.
-  for (const [key, v] of Object.entries(b.answers || {}))
-    if (!used.has(key)) pairs.push([key, '추가 답변 · ' + key, v]);
+  // Keep the author's own sequence, even if the first idea was about a limitation.
+  const byKey = new Map(flatten(list).map((q) => [q.key, q.text[1]]));
+  const pairs = Object.entries(b.answers || {}).map(([key, v]) => [
+    key,
+    byKey.get(key) || '추가 답변 · ' + key,
+    v,
+  ]);
   return [
+    ['note', '메모', b.note],
     ...pairs,
-    ['note', '자유 메모', b.note],
     ['excerpts', '원문 메모', b.excerpts],
     ['phrase', '고른 표현', b.phrase],
     ['meaning', '뜻과 쓰임', b.meaning],
