@@ -505,7 +505,8 @@ body:has(.woosu dialog[open]) {
 }
 .rd-text span:not(.markedContent) {
   font-size: calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height, 0px));
-  transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1)) scale(calc(1 / var(--min-font-size)));
+  transform: rotate(var(--rotate, 0deg)) scaleX(var(--scale-x, 1))
+    scale(calc(1 / var(--min-font-size)));
 }
 .rd-text ::selection {
   background: #32323248;
@@ -1126,5 +1127,268 @@ body:has(.woosu dialog[open]) {
   }
   .rd-split .rd-line-text {
     scroll-margin-top: calc(39dvh + 80px);
+  }
+}
+
+/* The writing page keeps the same continuous column as the rest of a note. */
+.woosu .rd-capture {
+  display: flex;
+  align-items: center;
+  background: #161616;
+  color: white;
+  padding: 7px 9px 4px;
+  width: min(425px, 94%);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  font-size: 14px;
+}
+.rd-capture p {
+  flex: 1 0 100%;
+  white-space: normal;
+  font: 15px/1.4 var(--serif);
+  padding: 3px 6px 5px;
+  border-bottom: 1px solid #454545;
+  word-break: normal;
+}
+.fr-bank .fr-intro p {
+  flex: 1 1 210px;
+  margin: 0;
+}
+.woosu .fr-intro button {
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rd-capture span {
+  padding: 0 7px;
+  color: #ccc;
+}
+.woosu .rd-capture button {
+  color: white;
+}
+.woosu .rd-capture button:hover {
+  background: #333;
+}
+.fr-writing {
+  margin-top: 18px;
+}
+.fr-top,
+.fr-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.fr-top h3 {
+  margin: 0;
+  font: 500 18px/1.6 var(--serif);
+}
+.fr-help,
+.fr-role,
+.fr-bank footer,
+.fr-top,
+.fr-entry > label {
+  color: #565656;
+  font:
+    400 14px/1.65 Arial,
+    Helvetica,
+    sans-serif;
+}
+.fr-help {
+  margin: 4px 0 13px;
+}
+.fr-writing button,
+.fr-writing a,
+.fr-bank a,
+.fr-bank .fr-row button {
+  font-size: 14px;
+}
+.fr-entry {
+  scroll-margin-block: 65px;
+  padding: 2px 0 8px;
+}
+.fr-entry + .fr-entry {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 18px;
+}
+.fr-meta {
+  justify-content: flex-start;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.fr-meta select {
+  appearance: none;
+  min-width: 0;
+  max-width: 15.5em;
+  flex: 1 1 110px;
+  font: inherit;
+  padding: 6px 20px 6px 0;
+  color: #343434;
+  cursor: pointer;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg width='12' height='8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' fill='none'/%3E%3C/svg%3E")
+    no-repeat right 3px center;
+}
+.fr-meta select,
+.fr-meta input {
+  border-bottom: 1px solid #ddd;
+  border-radius: 0;
+}
+.fr-meta input {
+  width: 4em;
+  padding: 6px 0;
+}
+.fr-meta input:focus {
+  border-color: #222;
+}
+.fr-meta .fr-del {
+  margin-left: auto;
+}
+.fr-entry label,
+.fr-entry .fr-top label {
+  font-weight: 500;
+  color: #333;
+}
+.fr-entry > label {
+  display: block;
+  margin-top: 8px;
+}
+.fr-writing .rd-line-text {
+  padding: 4px 0 10px;
+  min-height: 42px;
+}
+.fr-entry .rd-sample,
+.fr-bank .rd-sample {
+  border-color: #bcbcbc;
+  margin: 12px 0 19px;
+}
+.fr-top a,
+.fr-top button,
+.fr-entry .rd-sample button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: #ccc;
+}
+.woosu .rd-sample p.fr-tip,
+.rd-sample .rd-example span[lang='ko'] {
+  font:
+    400 14px/1.65 Arial,
+    Helvetica,
+    sans-serif;
+  color: #545454;
+}
+.rd-sample .rd-example span[lang='ko'] {
+  margin-top: 2px;
+}
+.woosu .rd-sample .fr-model,
+.fr-bank .fr-model {
+  font:
+    18px/1.6 Georgia,
+    serif;
+  color: #111;
+}
+.fr-entry .rd-sample button {
+  margin: 7px 0 0;
+}
+.fr-add {
+  color: #111;
+}
+.woosu dialog:has(.fr-bank) {
+  width: min(640px, 94vw);
+}
+.woosu .sheet .fr-bank label.fr-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 400;
+  margin: 0;
+  cursor: pointer;
+}
+.woosu .sheet .fr-bank .fr-check input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  margin: 0;
+  accent-color: #222;
+}
+.fr-bank .fr-top {
+  margin: 12px 0;
+}
+.fr-bank .fr-meta select {
+  max-width: unset;
+}
+.fr-row,
+.fr-bank footer {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.fr-row p {
+  margin-top: 5px;
+}
+.fr-row p[lang='en'] {
+  font-family: Georgia, serif;
+}
+.fr-row .fr-quote {
+  color: #555;
+}
+.woosu .sheet .fr-row textarea {
+  font-family: Georgia, serif;
+  field-sizing: content;
+  min-height: 50px;
+  margin-top: 13px;
+}
+.woosu .sheet .fr-row textarea::placeholder {
+  font:
+    14px/1.55 Arial,
+    Helvetica,
+    sans-serif;
+}
+.fr-row .fr-source {
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: #ccc;
+  text-underline-offset: 3px;
+  padding: 3px 0 6px;
+  word-break: normal;
+}
+.fr-bank footer a {
+  margin: 8px 14px 0 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rd-toolbar {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+@container page (max-width:670px) {
+  .rd-toolbar {
+    gap: 0 10px;
+  }
+  .rd-toolbar .rd-collect {
+    display: none;
+  }
+  .fr-meta {
+    gap: 5px 8px;
+  }
+}
+@container page (max-width:440px) {
+  .rd-toolbar .rd-float svg {
+    display: block;
+  }
+  .rd-toolbar .rd-float span {
+    display: none;
+  }
+  .fr-meta select {
+    flex-basis: 88px;
+  }
+}
+@media (max-width: 540px) {
+  dialog:has(.fr-bank) .sheet {
+    padding: 16px;
   }
 }

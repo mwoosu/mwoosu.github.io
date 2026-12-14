@@ -22,7 +22,9 @@ test('A new paper has eight directly writable questions with original references
     new Set(rows.map((r) => r.key)),
     new Set(['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8']),
   );
-  assert.ok(rows.every((r) => r.text.length === 2 && r.url.includes('ucsd.edu') && !r.prior.length));
+  assert.ok(
+    rows.every((r) => r.text.length === 2 && r.url.includes('ucsd.edu') && !r.prior.length),
+  );
   const questions = flatten(list);
   assert.equal(new Set(questions.map((q) => q.key)).size, questions.length);
   assert.equal(questions.filter((q) => /^g[1-8]$/.test(q.key)).length, 8);
@@ -92,4 +94,104 @@ test('Earlier answers appear once beside the relevant prompt, including when the
   const keys = rows.flatMap((r) => [r.key, ...r.prior.map((p) => p.key)]);
   assert.equal(keys.length, new Set(keys).size);
   for (const [k, v] of Object.entries(answers)) assert.equal(keys.includes(k), !!v.trim());
+});
+
+import {
+  moves,
+  sampleFor,
+  newFrame,
+  framesOf,
+  validFrames,
+  validFrameFocus,
+  frameSections,
+  findFrames,
+  editFrame,
+  makeSlot,
+  appendFrame,
+} from '../components/reading/frames.js';
+
+test('Old notes retain their exact phrase, cue, draft and snapshot after the first new capture', () => {
+  const old = {
+    phrase: 'A [B]',
+    meaning: '단서',
+    draft: 'My example',
+    snapshot: 'Original',
+    excerpts: 'Old text',
+  };
+  const captured = appendFrame(old, 'next', { page: 7, text: 'We test a rule.' });
+  assert.ok(validFrames(captured.frames) && validFrameFocus(captured.focus, captured.frames));
+  assert.equal(captured.frames.length, 2);
+  assert.deepEqual(framesOf(old)[0], captured.frames[0]);
+  assert.equal(captured.frames[1].page, '7');
+  assert.equal(frameSections(old)[0].body, frameSections(captured)[0].body);
+  const report = writtenSections({ ...old, ...captured }, list);
+  assert.equal(report.length, 3);
+  assert.equal(report[0].body, old.excerpts);
+  assert.equal(report[1].body.split('My example').length, 2);
+  assert.match(report[2].body, /원문 발췌 +We test a rule/);
+});
+test('Creating two slots preserves punctuation and the quoted sentence', () => {
+  const quote = { page: 1, text: 'To test a rule, we run a simulation.' };
+  const b = appendFrame(blank, 'new', quote);
+  assert.equal(b.frames.length, 1);
+  const slot = makeSlot(quote.text, 2, 14);
+  assert.equal(slot.pattern, 'To [ ], we run a simulation.');
+  const next = makeSlot(slot.pattern, slot.pattern.indexOf('run'), slot.pattern.length - 1);
+  const updated = editFrame(b, 'first', { pattern: next.pattern });
+  assert.equal(updated.frames[0].pattern, 'To [ ], we [ ].');
+  assert.equal(updated.frames[0].quote, quote.text);
+  assert.equal(b.frames[0].pattern, '');
+  assert.equal(makeSlot('  ', 0, 2), null);
+});
+test('Function and section are independent and recall is kept with the right paper', () => {
+  const f = {
+    ...newFrame(),
+    pattern: 'In [A], we [B].',
+    role: 'step',
+    section: 'method',
+    cue: '반복 절차',
+  };
+  const a = { id: 'first', body: { title: 'Note one', frames: [f] } };
+  const b = {
+    id: 'second',
+    body: { title: 'Note two', frames: [{ ...f, section: 'intro' }, newFrame('empty')] },
+  };
+  const records = [a, b];
+  assert.equal(findFrames(records, 'step').length, 2);
+  assert.deepEqual(
+    findFrames(records, 'step', 'intro', '반복 two').map((r) => r.paperId),
+    ['second'],
+  );
+  assert.equal(findFrames(records, 'purpose', 'method').length, 0);
+  const reread = editFrame(a.body, 'first', { reuse: 'Once more.' });
+  assert.match(frameSections(reread)[0].body, /Once more/);
+  assert.equal(b.body.frames[0].reuse, '');
+  assert.deepEqual(frameSections({ frames: [{ ...newFrame(), role: 'step' }] }), []);
+});
+test('Entries are validated and examples do not enter the notebook by default', () => {
+  const f = newFrame();
+  assert.ok(validFrames([f]));
+  for (const bad of [
+    [f, f],
+    null,
+    {},
+    [null],
+    [{ ...f, role: '__proto__' }],
+    [{ ...f, id: '<div>' }],
+    [{ ...f, quote: 5 }],
+    [{ ...f, section: 'unlisted' }],
+    [{ ...f, unexpected: true }],
+  ]) {
+    assert.equal(validFrames(bad), false);
+  }
+  for (const key of Object.keys(moves)) {
+    const sample = sampleFor(key);
+    assert.ok(
+      sample.form.includes('[') &&
+        sample.tip &&
+        sample.example.length === 2 &&
+        sample.url.startsWith('https://www.phrasebank.manchester.ac.uk/'),
+    );
+  }
+  assert.deepEqual(frameSections(blank), []);
 });

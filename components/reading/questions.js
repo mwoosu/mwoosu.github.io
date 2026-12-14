@@ -1,3 +1,4 @@
+import { frameSections } from './frames.js';
 import { common, sources } from './references.js';
 
 // Keshav's quick survey, adapted to include a figure or formulation from §2.2.
@@ -120,7 +121,9 @@ export function validAnswers(value) {
     !!value &&
     typeof value === 'object' &&
     !Array.isArray(value) &&
-    Object.entries(value).every(([key, body]) => answerKeys.includes(key) && typeof body === 'string')
+    Object.entries(value).every(
+      ([key, body]) => answerKeys.includes(key) && typeof body === 'string',
+    )
   );
 }
 
@@ -217,10 +220,7 @@ export function writtenSections(b, list) {
     ['note', '메모', b.note],
     ...pairs,
     ['excerpts', '원문 메모', b.excerpts],
-    ['phrase', '고른 표현', b.phrase],
-    ['meaning', '뜻과 쓰임', b.meaning],
-    ['snapshot', '수정 전', b.snapshot !== b.draft ? b.snapshot : ''],
-    ['draft', '내 영작', b.draft],
+    ...frameSections(b).map(({ key, name, body }) => [key, name, body]),
   ]
     .filter(([, , v]) => v?.trim())
     .map(([key, name, v]) => ({ key, name, body: v.trim() }));

@@ -75,7 +75,8 @@ function Sheet({ index, doc, width, ratio, watch }) {
       await layer.render();
     }
     draw().catch(() => {
-      if (!cancelled && !node.querySelector('canvas')) node.textContent = '이 페이지를 열 수 없어요.';
+      if (!cancelled && !node.querySelector('canvas'))
+        node.textContent = '이 페이지를 열 수 없어요.';
     });
     return () => {
       cancelled = true;
@@ -95,7 +96,7 @@ function Sheet({ index, doc, width, ratio, watch }) {
   );
 }
 
-export default function Paper({ src, jump, close, addQuote }) {
+export default function Paper({ src, jump, close, addQuote, addFrame }) {
   const rail = useRef(null),
     input = useRef(null);
   const [file, setFile] = useState(null),
@@ -158,13 +159,18 @@ export default function Paper({ src, jump, close, addQuote }) {
     );
     if (n >= 0) {
       setPage(n + 1);
-      if (input.current && document.activeElement !== input.current) input.current.value = String(n + 1);
+      if (input.current && document.activeElement !== input.current)
+        input.current.value = String(n + 1);
     }
   }
   function select() {
     const range = window.getSelection();
     const text = range?.toString().trim();
-    if (!text || !rail.current.contains(range.anchorNode) || !rail.current.contains(range.focusNode)) {
+    if (
+      !text ||
+      !rail.current.contains(range.anchorNode) ||
+      !rail.current.contains(range.focusNode)
+    ) {
       setQuote(null);
       return;
     }
@@ -239,16 +245,30 @@ export default function Paper({ src, jump, close, addQuote }) {
         )}
       </div>
       {quote && (
-        <button
-          className="rd-capture primary"
-          onClick={() => {
-            addQuote(quote);
-            setQuote(null);
-            window.getSelection()?.removeAllRanges();
-          }}
-        >
-          {quote.page}쪽 선택 문장 원문 메모에 추가
-        </button>
+        <div className="rd-capture" role="group" aria-label={quote.page + '쪽 발췌'}>
+          <p>
+            {quote.text.length > 90
+              ? quote.text.slice(0, 43) + ' … ' + quote.text.slice(-43)
+              : quote.text}
+          </p>
+          <span>{quote.page}쪽</span>
+          {[
+            [addQuote, '원문 메모'],
+            [addFrame, '문장집에 담기'],
+          ].map(([action, label]) => (
+            <button
+              type="button"
+              key={label}
+              onClick={() => {
+                action(quote);
+                setQuote(null);
+                window.getSelection()?.removeAllRanges();
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       )}
     </section>
   );

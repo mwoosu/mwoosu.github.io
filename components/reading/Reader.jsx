@@ -2,6 +2,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Paper from './Paper.jsx';
+import { FrameEditor } from './Frames.jsx';
+import { appendFrame, frameName, framesOf } from './frames.js';
 import { SiteHeader } from '../SiteHeader';
 import { checkedAt, journalRows, skim } from './questions.js';
 import { sources, writing } from './references.js';
@@ -116,9 +118,11 @@ function Pointers({ steps, pdf, visit, lang }) {
   );
 }
 
-function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor }) {
+function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor, bank, toast }) {
   const sheet = useRef(null);
-  const initial = useRef(cursor.current?.name || b.focus);
+  const initial = useRef(
+    cursor.current?.name || (b.focus === 'draft' ? frameName(framesOf(b)[0].id, 'mine') : b.focus),
+  );
   const earlier = useRef(b.answers);
   const rows = journalRows(list, earlier.current);
   function remember(e) {
@@ -148,14 +152,9 @@ function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor }) {
     const value = answer ? b.answers?.[name] : b[name];
     const write = (text) => {
       const patch = answer ? { answers: { ...b.answers, [name]: text } } : { [name]: text };
-      edit({ ...patch, focus: ['phrase', 'meaning'].includes(name) ? 'draft' : name });
+      edit({ ...patch, focus: name });
     };
-    return (
-      <Line
-        {...{ name, label, value, placeholder, write, flush, remember }}
-        english={name === 'draft'}
-      />
-    );
+    return <Line {...{ name, label, value, placeholder, write, flush, remember }} />;
   }
   function item(row) {
     const { key, text, url, cite, stem, steps } = row;
@@ -212,7 +211,9 @@ function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor }) {
         ))}
       </div>
       <section className="rd-open-note">
-        <label htmlFor="line-note">{lang === 'en' ? 'The central claim' : '저자가 하려는 말'}</label>
+        <label htmlFor="line-note">
+          {lang === 'en' ? 'The central claim' : '저자가 하려는 말'}
+        </label>
         {line(
           'note',
           '메모',
@@ -242,27 +243,7 @@ function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor }) {
         </div>
         <label htmlFor="line-excerpts">원문 메모</label>
         {line('excerpts', '원문 메모', '다시 보고 싶은 문장이나 표와 쪽수…')}
-        {x && (
-          <div className="rd-sample">
-            <span>표현 예시</span>
-            <p lang="en">{x.phrase}</p>
-            {lang !== 'en' && <p>{x.meaning}</p>}
-            {x.example.map(([en, ko]) => (
-              <p key={en} className="rd-example">
-                <span lang="en">{en}</span>
-                {lang !== 'en' && <span lang="ko">{ko}</span>}
-              </p>
-            ))}
-            <small>원문을 바탕으로 만든 연습용 예문입니다.</small>
-          </div>
-        )}
-        <label htmlFor="line-phrase">내가 고른 표현</label>
-        {line('phrase', '내가 고른 표현', 'A phrase or sentence pattern…')}
-        {line('meaning', '뜻과 쓰임', '뜻과 쓰임…')}
-        <label htmlFor="line-draft">내 영작</label>
-        {line('draft', '내 영작', 'In my own research…')}
-        {b.draft && <button onClick={() => edit({ snapshot: b.draft })}>수정 전 문장 남기기</button>}
-        {b.snapshot && <blockquote>{b.snapshot}</blockquote>}
+        <FrameEditor {...{ b, edit, flush, lang, Line, remember, bank, toast }} paper={x} />
         <div className="rd-revision">
           <h3>다듬을 때</h3>
           {writing.map((q) => (
@@ -319,6 +300,7 @@ export default function Reader({
   attached,
   connect,
   toast,
+  target,
 }) {
   const [side, setSide] = useState(null);
   const [viewer, setViewer] = useState('');
@@ -344,6 +326,14 @@ export default function Reader({
       cleanup();
     };
   }, []);
+  useEffect(() => {
+    if (!target) return;
+    const timer = window.requestAnimationFrame(() => {
+      const el = document.getElementById('line-' + frameName(target.frameId, 'quote'));
+      el?.closest('article')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => window.cancelAnimationFrame(timer);
+  }, [target]);
   function dock() {
     flush();
     holder.current?.close();
@@ -443,7 +433,11 @@ export default function Reader({
         ) : (
           <label className="fileBtn" title="기기에서만 열고 서버로 전송하지 않습니다.">
             내 PDF
-            <input type="file" accept=".pdf,application/pdf" onChange={(e) => load(e.target.files[0])} />
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              onChange={(e) => load(e.target.files[0])}
+            />
           </label>
         )}
         <button
@@ -464,7 +458,12 @@ export default function Reader({
       )}
     </header>
   );
-  const writerPane = <ReadingSheet {...{ b, x, list, edit, lang, pdf, visit, flush, cursor }} />;
+  const writerPane = (
+    <ReadingSheet
+      {...{ b, x, list, edit, lang, pdf, visit, flush, cursor, toast }}
+      bank={() => modal('frames')}
+    />
+  );
   const floatLabel = side ? '창 합치기' : inline ? '분할 닫기' : '옆에 띄우기';
   const action = (
     <button
@@ -486,6 +485,7 @@ export default function Reader({
       <button onClick={() => modal('add')} aria-label="논문 추가">
         + 논문
       </button>
+      <button onClick={() => modal('frames')}>문장집</button>
       {sync}
       {action}
       <button
@@ -527,6 +527,10 @@ export default function Reader({
             key={viewer}
             src={viewer}
             jump={jump}
+            addFrame={(quote) => {
+              edit(appendFrame(b, crypto.randomUUID(), quote));
+              toast('원문과 쪽수를 문장집에 담았어요.');
+            }}
             addQuote={({ page, text }) => {
               edit({ excerpts: [b.excerpts, page + '쪽 · ' + text].filter(Boolean).join('\n\n') });
               toast('선택한 문장을 원문 메모에 남겼어요.');
@@ -542,7 +546,11 @@ export default function Reader({
             <label className="fileBtn">
               <Icon name="pdf" size={26} />
               원문 PDF를 놓거나 선택하세요
-              <input type="file" accept="application/pdf" onChange={(e) => load(e.target.files[0])} />
+              <input
+                type="file"
+                accept="application/pdf"
+                onChange={(e) => load(e.target.files[0])}
+              />
             </label>
             <small>원문은 기기에서만 열립니다.</small>
             <button onClick={() => setInline(false)}>분할 닫기</button>

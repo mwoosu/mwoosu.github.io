@@ -1,0 +1,296 @@
+// The section locates a sentence. The move describes why a writer needs it.
+// Original practice examples. The links lead to related academic writing guidance.
+const base = 'https://www.phrasebank.manchester.ac.uk/';
+export const guidance = {
+  principles: base + 'about-academic-phrasebank/',
+  korean: 'https://files.eric.ed.gov/fulltext/EJ1288089.pdf#page=21',
+  engineering: 'https://www.kocw.net/home/search/kemView.do?kemId=1326732',
+  practice:
+    'https://www.cambridge.org/core/journals/studies-in-second-language-acquisition/article/effects-of-distributed-practice-on-the-acquisition-of-verbnoun-collocations/AFDA91E8ECFDB03151056108E0341FA3',
+};
+export const moves = {
+  purpose: {
+    ko: '목적과 방법 잇기',
+    en: 'Purpose',
+    ref: 'describing-methods',
+    form: 'To [verb + object], we [verb + object].',
+    tip: '무엇을 하려고 무엇을 했나? To 뒤에는 동사원형을 써요. 아래 예문은 measure run time이 목적이고 we record가 실제 동작이에요.',
+    excerpt: 'In order to train our model, we define the loss …',
+    paperSource: 'https://arxiv.org/pdf/1803.08475#page=5',
+
+    example: [
+      'To measure run time, we record the start and end times.',
+      '실행 시간을 재기 위해 시작 시각과 종료 시각을 기록한다.',
+    ],
+  },
+  step: {
+    ko: '절차 설명하기',
+    en: 'Procedure',
+    ref: 'describing-methods',
+    form: 'At each [step], we [action].',
+    tip: 'each 뒤에는 단수 명사를 써요. 반복되는 동작은 we 뒤에 동사로 적어요.',
+    example: ['At each iteration, we update the weights.', '반복할 때마다 가중치를 갱신한다.'],
+  },
+  define: {
+    ko: '정의·가정 놓기',
+    en: 'Definition',
+    ref: 'writing-definitions',
+    form: 'Let [symbol] denote [quantity].',
+    tip: 'Let 다음에 기호를 놓고 denote를 원형으로 써요. 어떤 양인지 단위까지 밝혀요.',
+    example: ['Let T denote the time limit in seconds.', 'T를 초 단위의 제한 시간으로 둔다.'],
+  },
+  control: {
+    ko: '비교 조건 고정하기',
+    en: 'Controls',
+    ref: 'describing-methods',
+    form: 'We vary [X] while keeping [Y] fixed.',
+    tip: '바꾸는 것과 고정하는 것을 구별해요. keep과 fixed 사이에 고정할 대상을 넣어요.',
+    example: [
+      'We vary the penalty weight while keeping the time limit fixed.',
+      '제한 시간은 고정하고 페널티 가중치를 바꾼다.',
+    ],
+  },
+  compare: {
+    ko: '차이·공통점 짚기',
+    en: 'Comparison',
+    ref: 'compare-and-contrast',
+    form: '[A] and [B] differ in [aspect].',
+    tip: '비교 대상을 같은 수준으로 맞춰요. differ in 뒤에 차이가 나는 측면을 명사로 써요.',
+    example: [
+      'The two solvers differ in how they select variables.',
+      '두 솔버는 변수를 고르는 방식이 다르다.',
+    ],
+  },
+  result: {
+    ko: '관찰 결과 보고하기',
+    en: 'Result',
+    ref: 'reporting-results',
+    form: '[Metric] fell from [A] to [B] when [change].',
+    tip: 'from은 시작값, to는 끝값, by는 변화량이에요. 어떤 실험에서 나온 값인지 밝혀요.',
+    example: [
+      'Mean run time fell from 12 s to 9 s when we enabled caching.',
+      '캐시를 켜자 평균 실행 시간이 12초에서 9초로 줄었다.',
+    ],
+  },
+  interpret: {
+    ko: '해석·한계 밝히기',
+    en: 'Interpretation',
+    ref: 'using-cautious-language',
+    form: 'These results suggest that [claim].',
+    tip: 'suggest that 뒤에는 주어와 동사가 있는 문장이 와요. 근거가 뒷받침하는 범위로 해석을 좁혀요.',
+    example: [
+      'These results suggest that restarts may help on small instances.',
+      '이 결과는 작은 문제에서 재시작이 도움이 될 수 있음을 시사한다.',
+    ],
+  },
+  prior: {
+    ko: '선행연구 소개하기',
+    en: 'Prior work',
+    ref: 'referring-to-sources',
+    form: '[Authors] ([year]) proposed [method] for [task].',
+    tip: '누가 무엇을 제안했는지 원문에서 확인해요. 저자명과 연도는 인용 양식에 맞게 바꿔요.',
+    example: [
+      'Kool et al. (2019) proposed an attention model for routing problems.',
+      'Kool 등(2019)은 경로 문제를 위한 어텐션 모형을 제안했다.',
+    ],
+    source: 'https://arxiv.org/abs/1803.08475',
+  },
+  gap: {
+    ko: '미해결 문제 짚기',
+    en: 'Research gap',
+    ref: 'introducing-work',
+    form: 'It remains unclear whether [open question].',
+    tip: 'whether 뒤에는 주어가 동사보다 먼저 와요. 살펴본 문헌에서 실제로 미해결인 점만 적어요.',
+    example: [
+      'It remains unclear whether the same rule works under tighter deadlines.',
+      '마감이 더 촉박해도 같은 규칙이 통할지는 아직 분명하지 않다.',
+    ],
+  },
+  aim: {
+    ko: '내 연구 소개하기',
+    en: 'Contribution',
+    ref: 'introducing-work',
+    form: 'We propose [method] to [verb + object].',
+    tip: 'propose 뒤에는 제안한 방법을, to 뒤에는 그 방법으로 하려는 일을 동사원형부터 써요.',
+    example: [
+      'We propose a repair heuristic to restore feasibility.',
+      '실행 가능성을 회복하기 위한 복구 휴리스틱을 제안한다.',
+    ],
+  },
+};
+export const sections = {
+  abstract: 'Abstract',
+  intro: 'Introduction',
+  related: 'Related work / Literature review',
+  model: 'Problem / Model',
+  method: 'Methods',
+  experiment: 'Experiments',
+  results: 'Results',
+  discussion: 'Discussion',
+  conclusion: 'Conclusion',
+  appendix: 'Appendix',
+};
+export function sampleFor(role, paper) {
+  const lesson = paper?.lesson;
+  const own = lesson && (!role || role === lesson.role);
+  const key = role || lesson?.role || 'purpose';
+  const move = moves[key];
+  return {
+    ...move,
+    key,
+    url: base + move.ref + '/',
+    ...(own
+      ? {
+          ...lesson,
+          excerpt: null,
+          example: paper.example[0],
+          examples: paper.example,
+          meaning: paper.meaning,
+        }
+      : {}),
+  };
+}
+
+export function newFrame(id = 'first') {
+  return {
+    id,
+    role: '',
+    section: '',
+    page: '',
+    quote: '',
+    pattern: '',
+    cue: '',
+    mine: '',
+    before: '',
+    reuse: '',
+  };
+}
+const fields = Object.keys(newFrame());
+const has = (o, k) => k === '' || Object.hasOwn(o, k);
+export function validFrames(frames) {
+  if (!Array.isArray(frames)) return false;
+  const ids = new Set();
+  return frames.every((f) => {
+    if (
+      !f ||
+      typeof f !== 'object' ||
+      Array.isArray(f) ||
+      fields.some((k) => typeof f[k] !== 'string') ||
+      Object.keys(f).some((k) => !fields.includes(k)) ||
+      !has(moves, f.role) ||
+      !has(sections, f.section) ||
+      !/^[a-z0-9-]{1,60}$/.test(f.id) ||
+      ids.has(f.id)
+    )
+      return false;
+    ids.add(f.id);
+    return true;
+  });
+}
+export function framesOf(b) {
+  if (b.frames?.length) return b.frames;
+  return [
+    {
+      ...newFrame(),
+      pattern: b.phrase || '',
+      cue: b.meaning || '',
+      mine: b.draft || '',
+      before: b.snapshot || '',
+    },
+  ];
+}
+// Work on a copy only when an entry is edited. Older four-field backups remain readable.
+export const framePatch = (frames) => ({
+  frames,
+  phrase: '',
+  meaning: '',
+  draft: '',
+  snapshot: '',
+});
+export const hasText = (f) =>
+  [f.quote, f.pattern, f.cue, f.mine, f.before, f.reuse].some((v) => v.trim());
+export const isEmpty = (f) => !hasText(f) && !f.role && !f.section && !f.page;
+export const frameName = (id, key) => 'frame.' + id + '.' + key;
+export function validFrameFocus(focus, frames) {
+  return (
+    frames?.some((f) =>
+      ['quote', 'pattern', 'cue', 'mine', 'reuse'].some((k) => frameName(f.id, k) === focus),
+    ) || false
+  );
+}
+export function editFrame(b, id, patch) {
+  return framePatch(framesOf(b).map((f) => (f.id === id ? { ...f, ...patch } : f)));
+}
+export function appendFrame(b, id, quote) {
+  const frames = framesOf(b);
+  const vacant = frames.find(isEmpty);
+  const frame = {
+    ...(vacant || newFrame(id)),
+    ...(quote ? { quote: quote.text, page: String(quote.page) } : {}),
+  };
+  const next = vacant ? frames.map((f) => (f.id === frame.id ? frame : f)) : [...frames, frame];
+  return { ...framePatch(next), focus: frameName(frame.id, 'quote') };
+}
+export function makeSlot(text, start, end) {
+  const selected = text.slice(start, end);
+  if (!selected.trim()) return null;
+  const left = start + selected.length - selected.trimStart().length;
+  const right = end - (selected.length - selected.trimEnd().length);
+  return {
+    pattern: text.slice(0, left) + '[ ]' + text.slice(right),
+    start: left + 1,
+    end: left + 2,
+  };
+}
+export function findFrames(records, role = '', section = '', query = '') {
+  const terms = query.toLowerCase().trim().split(/\s+/);
+  return records.flatMap(({ id, body: b }) =>
+    framesOf(b)
+      .filter((f) => {
+        if (!hasText(f) || (role && role !== f.role) || (section && section !== f.section))
+          return false;
+        const text = [
+          b.title,
+          b.ref,
+          f.quote,
+          f.pattern,
+          f.cue,
+          f.mine,
+          moves[f.role]?.ko,
+          moves[f.role]?.en,
+          sections[f.section],
+        ]
+          .join(' ')
+          .toLowerCase();
+        return terms.every((term) => text.includes(term));
+      })
+      .map((f) => ({ paperId: id, title: b.title, ref: b.ref, f })),
+  );
+}
+export function frameSections(b) {
+  return framesOf(b)
+    .filter(hasText)
+    .map((f) => {
+      const where = [sections[f.section], f.page.trim() && 'p. ' + f.page.trim()]
+        .filter(Boolean)
+        .join(' · ');
+      const lines = [
+        ['위치', where],
+        ['원문 발췌', f.quote],
+        ['문장 틀', f.pattern],
+        ['우리말 단서', f.cue],
+        ['수정 전', f.before !== f.mine ? f.before : ''],
+        ['내 영작', f.mine],
+        ['다시 쓴 문장', f.reuse],
+      ];
+      const body = lines
+        .filter(([, v]) => v.trim())
+        .map(([k, v]) => k + '  ' + v.trim())
+        .join('\n');
+      return {
+        key: 'frame-' + f.id,
+        name: ['문장 틀', moves[f.role]?.ko].filter(Boolean).join(' · '),
+        body,
+      };
+    });
+}
