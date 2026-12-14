@@ -6,6 +6,10 @@ import {
   blogDraft,
   buildQuestions,
   checkedAt,
+  skim,
+  skimFlags,
+  validSkim,
+  fiveCs,
   flatten,
   validAnswers,
   writtenSections,
@@ -14,8 +18,29 @@ import {
 const list = buildQuestions();
 const blank = { note: '', draft: '', excerpts: '', answers: {} };
 
+test('First pass follows Keshav 2016 without adding more answer fields', () => {
+  assert.deepEqual(
+    skim.map((s) => s.key),
+    ['opening', 'headings', 'math', 'conclusion', 'references'],
+  );
+  assert.match(list[0].url, /cl[.]cam[.]ac[.]uk.*paper-reading[.]pdf/);
+  assert.equal(fiveCs.en.split(' · ').length, 5);
+  assert.equal(checkedAt(blank, 2), '00100');
+  assert.equal(checkedAt({ skim: '00100' }, 2), '00000');
+  assert.equal(checkedAt({ skim: '11011' }, 2), '11111');
+  assert.deepEqual(writtenSections({ ...blank, skim: '11011' }, list), []);
+});
+test('Legacy three-part first-pass marks split independently on edit', () => {
+  assert.equal(skimFlags('100'), '10000');
+  assert.equal(skimFlags('010'), '01100');
+  assert.equal(skimFlags('001'), '00011');
+  assert.equal(skimFlags('111'), '11111');
+  assert.equal(checkedAt({ skim: '101' }, 4), '10010');
+  for (const value of [null, 1, '0000', '0000x', '111111']) assert.equal(validSkim(value), false);
+  for (const value of ['', '010', '01101']) assert.equal(validSkim(value), true);
+});
+
 test('A new paper has eight directly writable questions with original references', () => {
-  assert.equal(checkedAt(blank, 2), '001');
   const rows = journalRows(list);
   assert.equal(rows.length, 8);
   assert.deepEqual(

@@ -5,7 +5,7 @@ import Paper from './Paper.jsx';
 import { FrameEditor } from './Frames.jsx';
 import { appendFrame, frameName, framesOf } from './frames.js';
 import { SiteHeader } from '../SiteHeader';
-import { checkedAt, journalRows, skim } from './questions.js';
+import { checkedAt, fiveCs, journalRows, skim, skimFlags } from './questions.js';
 import { sources } from './references.js';
 
 const icons = {
@@ -134,6 +134,8 @@ function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor, bank,
   );
   const earlier = useRef(b.answers);
   const rows = journalRows(list, earlier.current);
+  const flags = skimFlags(b.skim);
+  const english = lang === 'en';
   function remember(e) {
     const el = e.currentTarget;
     cursor.current = { name: el.dataset.field, start: el.selectionStart, end: el.selectionEnd };
@@ -204,21 +206,31 @@ function ReadingSheet({ b, x, edit, lang, list, pdf, visit, flush, cursor, bank,
         }
       }}
     >
-      <div className="rd-skim">
-        <Out href={sources[0][1] + '#page=1'} title="Keshav §2.1–2.2 응용">
-          처음 훑기 ↗
-        </Out>
-        {skim.map((s, i) => (
-          <label key={s.place} title={s.text[lang === 'en' ? 0 : 1] + ' · Keshav ' + s.ref}>
-            <input
-              type="checkbox"
-              checked={b.skim?.[i] === '1'}
-              onChange={() => edit({ skim: checkedAt(b, i) })}
-            />
-            {s.place}
-          </label>
-        ))}
-      </div>
+      <section className="rd-skim" aria-labelledby="skim-heading">
+        <div className="rd-skim-head">
+          <h2 id="skim-heading">
+            {english ? 'First pass' : '처음 훑기'} <span>{english ? '5–10 min' : '5~10분'}</span>
+          </h2>
+          <Out href={sources[0][1] + '#page=1'}>Keshav (2016) §2.1</Out>
+        </div>
+        <ol>
+          {skim.map((s, i) => (
+            <li key={s.key}>
+              <label title={lang === 'both' ? s.en : undefined}>
+                <input
+                  type="checkbox"
+                  checked={flags[i] === '1'}
+                  onChange={() => edit({ skim: checkedAt(b, i) })}
+                />
+                {english ? s.en : s.ko}
+              </label>
+            </li>
+          ))}
+        </ol>
+        <p title={lang === 'both' ? fiveCs.en : undefined}>
+          <span>5C</span> {english ? fiveCs.en : fiveCs.ko}
+        </p>
+      </section>
       <section className="rd-open-note">
         <label htmlFor="line-note">
           {lang === 'en' ? 'The central claim' : '저자가 하려는 말'}

@@ -742,23 +742,60 @@ body:has(.woosu dialog[open]) {
   margin-bottom: 24px;
 }
 .rd-skim {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
   border-block: 1px solid var(--line);
-  padding: 10px 0;
-  color: #555;
-  font-size: 13px;
+  padding: 12px 0;
+  color: #333;
+  font:
+    14px/1.55 Arial,
+    Helvetica,
+    sans-serif;
+}
+.rd-skim-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.rd-skim-head h2 {
+  font: 500 16px/1.4 var(--serif);
+}
+.rd-skim-head h2 span,
+.rd-skim-head a,
+.rd-skim p {
+  color: #666;
+  font:
+    13px/1.6 Arial,
+    Helvetica,
+    sans-serif;
+  letter-spacing: 0;
+}
+.rd-skim-head h2 span {
+  margin-left: 6px;
+}
+.rd-skim-head a {
+  min-height: 0;
+}
+.rd-skim ol {
+  list-style: none;
+  padding: 0;
+  margin: 7px 0 9px;
 }
 .rd-skim label {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: baseline;
+  gap: 9px;
   cursor: pointer;
-  min-height: 26px;
+  padding: 3px 0;
+  width: fit-content;
+}
+.rd-skim p span {
+  font-family: var(--mono);
+  margin-right: 5px;
+  color: #333;
 }
 .rd-skim input {
+  flex: none;
   margin: 0;
   width: 13px;
   height: 13px;
@@ -989,11 +1026,6 @@ body:has(.woosu dialog[open]) {
   .rd-split .rd-paper.post-header h1 {
     font-size: 21px;
   }
-  .rd-skim {
-    gap: 4px 14px;
-    padding: 8px 0;
-    font-size: 12px;
-  }
   .rd-question {
     padding: 16px 0 4px;
   }
@@ -1030,30 +1062,6 @@ body:has(.woosu dialog[open]) {
   .rd-toolbar .rd-collect {
     display: none;
   }
-  .rd-skim {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0 5px;
-  }
-  .rd-skim > a {
-    grid-column: 1/-1;
-    justify-self: start;
-    min-height: 20px;
-  }
-  .rd-skim label {
-    gap: 4px;
-    font-size: 11.5px;
-  }
-  .rd-skim input {
-    width: 11px;
-    height: 11px;
-  }
-  .rd-skim label:last-child {
-    justify-self: end;
-  }
-  .rd-skim label:nth-child(3) {
-    justify-self: center;
-  }
   .rd-part-heading h2 {
     font-size: 17px;
   }
@@ -1083,17 +1091,6 @@ body:has(.woosu dialog[open]) {
   }
   .rd-toolbar .rd-float span {
     display: none;
-  }
-  .rd-skim {
-    display: flex;
-    gap: 0 9px;
-  }
-  .rd-skim a {
-    width: 100%;
-    justify-content: flex-start;
-  }
-  .rd-skim label {
-    font-size: 11px;
   }
 }
 @media (max-width: 879px) {

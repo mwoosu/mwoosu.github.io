@@ -1,8 +1,5 @@
 export const sources = [
-  [
-    'Keshav',
-    'https://cs.uwaterloo.ca/~brecht/courses/Perf-Eval-Shared/readings/keshav-paper-reading.pdf',
-  ],
+  ['Keshav', 'https://svr-sk818-web.cl.cam.ac.uk/keshav/papers/07/paper-reading.pdf'],
   ['Griswold', 'https://cseweb.ucsd.edu/~wgg/CSE210/howtoread.html'],
 ];
 export const griswold = [

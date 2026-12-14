@@ -1,25 +1,45 @@
 import { frameSections } from './frames.js';
 import { common, sources } from './references.js';
 
-// Keshav's quick survey, adapted to include a figure or formulation from §2.2.
-// A mark records a place visited. It is never a precondition for taking notes.
+// Keshav (2016), §2.1. The five Cs guide a decision, not five more assignments.
 export const skim = [
   {
-    place: '제목 · 초록 · 서론',
-    text: ['Identify the problem and why it matters.', '무슨 문제를 왜 풀려는지 찾는다.'],
-    ref: '§2.1',
+    key: 'opening',
+    en: 'Read the title, abstract and introduction closely.',
+    ko: '제목·초록·서론을 주의 깊게 읽기',
   },
   {
-    place: '소제목 · 그림 · 수식',
-    text: ['Trace the approach and spot a key assumption.', '접근법과 중요한 가정 하나를 짚는다.'],
-    ref: '§2.1–2.2',
+    key: 'headings',
+    en: 'Scan only the headings and subheadings.',
+    ko: '각 절과 하위 절의 제목만 읽기',
   },
   {
-    place: '결론 · 참고문헌',
-    text: ['Look for what this adds to earlier work.', '기존 연구에서 무엇이 달라졌는지 본다.'],
-    ref: '§2.1',
+    key: 'math',
+    en: 'If there is math, skim it for the underlying theory.',
+    ko: '수식이 있다면 훑어보고 이론적 배경 짚기',
+  },
+  { key: 'conclusion', en: 'Read the conclusion.', ko: '결론 읽기' },
+  {
+    key: 'references',
+    en: 'Scan the references for papers you have read.',
+    ko: '참고문헌을 훑으며 읽어 본 논문 찾기',
   },
 ];
+export const fiveCs = {
+  ko: '유형 · 연구 맥락 · 가정의 타당성 · 핵심 기여 · 글의 명확성',
+  en: 'Category · Context · Correctness · Contributions · Clarity',
+};
+
+export const validSkim = (value) =>
+  typeof value === 'string' && /^(?:[01]{3}|[01]{5})?$/.test(value);
+
+export function skimFlags(value) {
+  if (!value || !validSkim(value)) return '00000';
+  if (value.length === 5) return value;
+  // The old middle mark combined headings and math, the last combined conclusion and references.
+  const [opening, outline, end] = value;
+  return opening + outline + outline + end + end;
+}
 
 // Each of Griswold's original questions appears once, under the decision it helps with.
 export const core = [
@@ -85,7 +105,7 @@ export function locations(paper, group) {
   return ids.map((i) => ({ ...paper.steps[i], key: 'step' + i }));
 }
 export function checkedAt(b, idx) {
-  const flags = /^[01]{3}$/.test(b.skim) ? b.skim : '000';
+  const flags = skimFlags(b.skim);
   return flags.slice(0, idx) + (flags[idx] === '1' ? '0' : '1') + flags.slice(idx + 1);
 }
 
