@@ -433,9 +433,10 @@ export default function Reader({
     const target = captureTarget(b, crypto.randomUUID());
     const active = document.activeElement;
     const position = active?.matches('textarea[data-field]') ? active : null;
+    const field = position?.dataset.field;
     setCapture({
       ...target,
-      previous: b.focus,
+      previous: field && field !== 'bookmark' ? field : b.focus || '',
       scroll: window.scrollY,
       position,
     });
@@ -449,7 +450,6 @@ export default function Reader({
     }
     // Returning from an excerpt should preserve the previous reading position on reload.
     if (
-      capture.previous &&
       !capture.previous.startsWith('frame.') &&
       capture.previous !== 'draft' &&
       b.focus?.startsWith('frame.')

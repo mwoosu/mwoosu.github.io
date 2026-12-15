@@ -15,6 +15,7 @@ import {
   flatten,
   validAnswers,
   writtenSections,
+  feedbackRequest,
 } from '../components/reading/questions.js';
 
 const list = buildQuestions();
@@ -32,7 +33,7 @@ test('First pass follows Keshav 2016 without adding more answer fields', () => {
       ['Category', '어떤 유형의 연구인가?'],
       ['Context', '어떤 연구와 이론에 기반하는가?'],
       ['Correctness', '가정이 일단 타당해 보이는가?'],
-      ['Contributions', '무엇을 새롭게 했다고 주장하는가?'],
+      ['Contributions', '무엇을 새롭게 기여했는가?'],
       ['Clarity', '명확하게 작성된 논문인가?'],
     ],
   );
@@ -163,6 +164,7 @@ import {
   sampleFor,
   newFrame,
   framesOf,
+  hasPractice,
   validFrames,
   validFrameFocus,
   frameSections,
@@ -228,6 +230,7 @@ test('Function and section are independent and recall is kept with the right pap
   assert.equal(findFrames(records, 'purpose', 'method').length, 0);
   const reread = editFrame(a.body, 'first', { reuse: 'Once more.' });
   assert.match(frameSections(reread)[0].body, /Once more/);
+  assert.equal(findFrames([{ ...a, body: reread }], '', '', 'once more').length, 1);
   assert.equal(b.body.frames[0].reuse, '');
   assert.deepEqual(frameSections({ frames: [{ ...newFrame(), role: 'step' }] }), []);
 });
@@ -284,4 +287,39 @@ test('A paste jump reuses an empty slot or offers an unsaved draft without chang
   });
   assert.deepEqual(captureTarget(blank, 'next'), { field: 'frame.first.quote', draft: null });
   assert.equal(captureTarget({ phrase: 'When [x] changes, [y] rises.' }, 'next').draft.id, 'next');
+});
+
+test('A quote alone requests a faithful pattern without requiring a draft', () => {
+  const text = 'In order to compare methods, we fix the time limit.';
+  const b = appendFrame(blank, 'one', { text, page: 7 });
+  assert.equal(hasPractice(b.frames[0]), false);
+  const [part] = writtenSections(b, list);
+  assert.equal(part.name, '문장 1');
+  assert.equal(part.body, '위치  p. 7\n원문 발췌  ' + text);
+  const request = feedbackRequest(b);
+  assert.match(request, /원문의 표현과 어순/);
+  assert.match(request, /문장 틀/);
+  assert.match(request, /한국어 번역/);
+  assert.doesNotMatch(request, /영작|내 메모/);
+  assert.equal(feedbackRequest({ ...blank, excerpts: text }), request);
+  assert.equal(feedbackRequest({ ...b, feedback: '  내 요청만  ' }), '내 요청만');
+});
+
+test('Mixed notes preserve practice and request the relevant feedback', () => {
+  const quote = { ...newFrame(), quote: 'We use a timer.' };
+  const second = { ...newFrame('two'), pattern: 'We use [ ].', mine: 'We use a fixed budget.' };
+  const mixed = { ...blank, answers: { g4: '같은 시간에 비교했나?' }, frames: [quote, second] };
+  assert.equal(hasPractice(second), true);
+  assert.equal(hasPractice(framesOf({ draft: 'Old writing' })[0]), true);
+  assert.deepEqual(frameSections(mixed).map((s) => s.name), ['문장 1', '문장 2']);
+  assert.match(feedbackRequest(mixed), /주장과 근거/);
+  assert.match(feedbackRequest(mixed), /문장 틀/);
+  assert.match(feedbackRequest(mixed), /내 영작만/);
+  assert.doesNotMatch(feedbackRequest({ ...blank, note: '한 줄' }), /문장 틀|영작/);
+  assert.equal(feedbackRequest(blank), '');
+});
+
+test('The original purpose phrase is retained in the template and practice example', () => {
+  const m = sampleFor('purpose');
+  for (const s of [m.excerpt, m.form, m.example[0]]) assert.match(s, /^In order to .+, we /);
 });

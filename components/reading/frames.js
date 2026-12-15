@@ -13,13 +13,13 @@ export const moves = {
     ko: '목적과 방법 잇기',
     en: 'Purpose',
     ref: 'describing-methods',
-    form: 'To [verb + object], we [verb + object].',
-    tip: '무엇을 하려고 무엇을 했나? To 뒤에는 동사원형을 써요. 아래 예문은 measure run time이 목적이고 we record가 실제 동작이에요.',
+    form: 'In order to [verb + object], we [verb + object].',
+    tip: 'In order to 뒤에는 목적을, we 뒤에는 실제로 한 일을 적어요. In order를 생략하고 To로 시작하는 건 이 틀의 짧은 변형이에요.',
     excerpt: 'In order to train our model, we define the loss …',
     paperSource: 'https://arxiv.org/pdf/1803.08475#page=5',
 
     example: [
-      'To measure run time, we record the start and end times.',
+      'In order to measure run time, we record the start and end times.',
       '실행 시간을 재기 위해 시작 시각과 종료 시각을 기록한다.',
     ],
   },
@@ -195,6 +195,8 @@ export const framePatch = (frames) => ({
 });
 export const hasText = (f) =>
   [f.quote, f.pattern, f.cue, f.mine, f.before, f.reuse].some((v) => v.trim());
+export const hasPractice = (f) =>
+  !!(f.role || f.section || f.pattern || f.cue || f.mine || f.before || f.reuse);
 export const isEmpty = (f) => !hasText(f) && !f.role && !f.section && !f.page;
 export const frameName = (id, key) => 'frame.' + id + '.' + key;
 export function validFrameFocus(focus, frames) {
@@ -248,6 +250,7 @@ export function findFrames(records, role = '', section = '', query = '') {
           f.pattern,
           f.cue,
           f.mine,
+          f.reuse,
           moves[f.role]?.ko,
           moves[f.role]?.en,
           sections[f.section],
@@ -262,7 +265,7 @@ export function findFrames(records, role = '', section = '', query = '') {
 export function frameSections(b) {
   return framesOf(b)
     .filter(hasText)
-    .map((f) => {
+    .map((f, i) => {
       const where = [sections[f.section], f.page.trim() && 'p. ' + f.page.trim()]
         .filter(Boolean)
         .join(' · ');
@@ -281,7 +284,7 @@ export function frameSections(b) {
         .join('\n');
       return {
         key: 'frame-' + f.id,
-        name: ['문장 틀', moves[f.role]?.ko].filter(Boolean).join(' · '),
+        name: ['문장 ' + (i + 1), moves[f.role]?.ko].filter(Boolean).join(' · '),
         body,
       };
     });

@@ -8,6 +8,7 @@ import {
   editFrame,
   framesOf,
   hasText,
+  hasPractice,
   isEmpty,
   appendFrame,
   frameName,
@@ -86,6 +87,8 @@ function Example({ model: m, apply, lang = 'both' }) {
   );
 }
 function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
+  const [practice, setPractice] = useState(() => hasPractice(f));
+  const showPractice = practice || hasPractice(f);
   const reuseSeen = useRef(false);
   if (f.reuse) reuseSeen.current = true;
   const [removing, setRemoving] = useState(false);
@@ -142,10 +145,14 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
     const next = framesOf(b).filter((t) => t.id !== f.id);
     edit({ ...framePatch(next), focus: '' });
     setRemoving(false);
+    setPractice(false);
+    active.current = false;
+    reuseSeen.current = false;
+    last.current = null;
   }
   const fid = (key) => 'line-' + frameName(f.id, key);
   return (
-    <article className="fr-entry" ref={root} aria-label={'문장 틀 ' + (index + 1)}>
+    <article className="fr-entry" ref={root} aria-label={'문장 ' + (index + 1)}>
       {field(
         'quote',
         '원문 문장',
@@ -154,7 +161,7 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
       {active.current && (
         <>
           <div className="fr-meta">
-            <Choices role={f.role} section={f.section} change={put} />
+            {showPractice && <Choices role={f.role} section={f.section} change={put} />}
             <input
               type="text"
               maxLength={35}
@@ -165,6 +172,14 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
               onChange={(e) => put({ page: e.target.value })}
               onBlur={flush}
             />
+            {!showPractice && (
+              <button type="button" onClick={() => {
+                setPractice(true);
+                aim('pattern');
+              }}>
+                {lang === 'en' ? 'Practice writing' : '직접 연습하기'}
+              </button>
+            )}
             {(!isEmpty(f) || index > 0) && (
               <button className="fr-del" type="button" onClick={() => setRemoving(true)}>
                 삭제
@@ -177,6 +192,10 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
               <button onClick={remove}>지우기</button>
             </div>
           )}
+        </>
+      )}
+      {showPractice && (
+        <>
           <div className="fr-top">
             <label htmlFor={fid('pattern')}>외울 틀</label>
             <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={slot}>
@@ -227,7 +246,7 @@ export function FrameEditor({ pending, ...props }) {
   }
   return (
     <div className="fr-writing">
-      <h2>{props.lang === 'en' ? 'Sentence patterns' : '문장 틀'}</h2>
+      <h2>{props.lang === 'en' ? 'Saved sentences' : '담은 문장'}</h2>
       {(draft ? [...frames, draft] : frames).map((f, i) => (
         <Frame
           key={f.id}

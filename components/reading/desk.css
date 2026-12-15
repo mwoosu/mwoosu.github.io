@@ -1457,6 +1457,10 @@ body:has(.woosu dialog[open]) {
   min-height: calc(3lh + 24px);
   margin-top: 13px;
 }
+.woosu .sheet textarea.feedback-request {
+  field-sizing: content;
+  min-height: calc(3lh + 24px);
+}
 .woosu .sheet .fr-row textarea::placeholder {
   font:
     14px/1.55 Arial,

@@ -39,8 +39,8 @@ export const fiveCs = [
   },
   {
     term: 'Contributions',
-    ko: '무엇을 새롭게 했다고 주장하는가?',
-    en: 'What do the authors claim is new?',
+    ko: '무엇을 새롭게 기여했는가?',
+    en: 'What are the main contributions?',
   },
   { term: 'Clarity', ko: '명확하게 작성된 논문인가?', en: 'Is the paper clearly written?' },
 ];
@@ -243,6 +243,29 @@ export function writtenSections(b, list) {
   ]
     .filter(([, , v]) => v?.trim())
     .map(([key, name, v]) => ({ key, name, body: v.trim() }));
+}
+
+// The exported request should make sense even when the only input is a quote.
+export function feedbackRequest(b) {
+  if (b.feedback?.trim()) return b.feedback.trim();
+  const frames = framesOf(b);
+  const requests = [];
+  if (b.note?.trim() || Object.values(b.answers || {}).some((v) => v.trim())) {
+    requests.push('내 메모에서 주장과 근거가 잘 이어지는지 짚고, 더 생각할 질문 한 가지를 제안해 주세요.');
+  }
+  if (frames.some((f) => f.quote.trim()) || b.excerpts?.trim()) {
+    requests.push(
+      '영어 원문에서 재사용할 표현을 골라 쓰임별로 묶어 주세요.',
+      '원문의 표현과 어순을 유지하고 바뀌는 부분만 [목적], [방법]처럼 표시해 문장 틀을 만들어 주세요.',
+      '각 틀의 뜻과 쓰임, 내 연구에 맞는 영어 예문과 한국어 번역을 주세요. 변형은 따로 구분해 주세요.',
+    );
+  }
+  if (frames.some((f) => f.mine.trim() || f.reuse.trim() || f.before.trim())) {
+    requests.push('원문과 내 영작을 구분하고, 의도에 맞게 내 영작만 최소한으로 고쳐 이유를 한국어로 설명해 주세요.');
+  } else if (frames.some((f) => f.pattern.trim() || f.cue.trim())) {
+    requests.push('내가 적은 틀과 우리말 단서가 자연스럽게 맞는지 확인해 주세요.');
+  }
+  return requests.join('\n');
 }
 
 export function blogDraft(b, sections, date) {
