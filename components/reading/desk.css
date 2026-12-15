@@ -927,6 +927,12 @@ body:has(.woosu dialog[open]) {
   align-items: baseline;
   gap: 0 14px;
 }
+/* Stack all translations together when the longest bilingual prompt no longer fits. */
+@container page (width < 50rem) {
+  .rd-heading label {
+    display: block;
+  }
+}
 .rd-heading label > span[lang='ko'] {
   font-weight: 500;
 }
@@ -1473,12 +1479,6 @@ body:has(.woosu dialog[open]) {
 @container page (max-width:670px) {
   .woosu .rd-toolbar {
     gap: 0 12px;
-  }
-  .rd-heading label {
-    display: block;
-  }
-  .rd-heading label > [lang='ko'] + [lang='en'] {
-    margin-top: 2px;
   }
 
   .fr-meta {
