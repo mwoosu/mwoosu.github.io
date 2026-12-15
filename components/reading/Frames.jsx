@@ -89,13 +89,14 @@ function Example({ model: m, apply, lang = 'both' }) {
 function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
   const [practice, setPractice] = useState(() => hasPractice(f));
   const showPractice = practice || hasPractice(f);
-  const reuseSeen = useRef(false);
-  if (f.reuse) reuseSeen.current = true;
+  // Keep a field mounted while the reader clears it to start over.
+  const [reuseSeen, setReuseSeen] = useState(!!f.reuse);
+  if (f.reuse && !reuseSeen) setReuseSeen(true);
   const [removing, setRemoving] = useState(false);
   const last = useRef(null);
   const root = useRef(null);
-  const active = useRef(!isEmpty(f));
-  if (!isEmpty(f)) active.current = true;
+  const [active, setActive] = useState(() => !isEmpty(f));
+  if (!active && !isEmpty(f)) setActive(true);
   function put(changes, key) {
     edit({ ...editFrame(b, f.id, changes), ...(key ? { focus: frameName(f.id, key) } : {}) });
   }
@@ -146,8 +147,8 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
     edit({ ...framePatch(next), focus: '' });
     setRemoving(false);
     setPractice(false);
-    active.current = false;
-    reuseSeen.current = false;
+    setActive(false);
+    setReuseSeen(false);
     last.current = null;
   }
   const fid = (key) => 'line-' + frameName(f.id, key);
@@ -158,7 +159,7 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
         '원문 문장',
         lang === 'en' ? 'Paste a sentence worth borrowing' : '내 글에도 쓰고 싶은 문장을 붙여 넣기',
       )}
-      {active.current && (
+      {active && (
         <>
           <div className="fr-meta">
             {showPractice && <Choices role={f.role} section={f.section} change={put} />}
@@ -218,7 +219,7 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
               <p lang="en">{f.before}</p>
             </blockquote>
           )}
-          {reuseSeen.current && (
+          {reuseSeen && (
             <>
               <label htmlFor={fid('reuse')}>문장집에서 다시 쓴 문장</label>
               {field('reuse', '다시 쓴 문장', '다른 상황에 써 보기…')}

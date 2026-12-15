@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 // Only a local object URL may be rendered here. The modules and fonts are
 // same-origin assets. The original paper never goes through the note service.
@@ -108,14 +108,14 @@ export default function Paper({ src, close, addQuote, addFrame, positionKey }) {
   const restored = useRef(false);
   const fingerprint = file?.doc.fingerprints?.[0];
   const key = positionKey && fingerprint ? positionKey + '-' + fingerprint : '';
-  const move = (number) => {
+  const move = useCallback((number) => {
     const target = Math.min(file?.doc.numPages || 1, Math.max(1, Number(number) || 1));
     const dest = rail.current?.children[target - 1];
     if (dest) {
       rail.current.scrollTop = dest.offsetTop;
       input.current.value = String(target);
     }
-  };
+  }, [file]);
   useEffect(() => {
     let cancelled = false,
       task;
@@ -163,7 +163,7 @@ export default function Paper({ src, close, addQuote, addFrame, positionKey }) {
       restored.current = true;
     });
     return () => cancelAnimationFrame(frame);
-  }, [file, size, key]);
+  }, [file, size, key, move]);
   // Saving a page number must not upload the PDF or touch the note revision.
   useEffect(() => {
     if (!key || !restored.current) return;

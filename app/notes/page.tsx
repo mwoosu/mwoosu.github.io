@@ -1,25 +1,20 @@
-import type { Metadata } from 'next';
 import { SiteHeader } from '../../components/SiteHeader';
 import { getAllPosts } from '../../lib/posts';
-
-export const metadata: Metadata = {
-  title: 'notes — woosu',
-};
 
 export default function NotesPage() {
   const posts = getAllPosts();
 
   return (
-    <main>
-      <SiteHeader />
-      <section className="notes-page">
+    <>
+      <SiteHeader notes />
+      <main className="notes-page" aria-label="글 목록">
         {posts.map((post) => (
-          <article className="note-row" key={post.slug}>
-            <time>{post.date.replaceAll('-', '.')}</time>
-            <h2><a href={`/notes/${post.slug}/`}>{post.title}</a></h2>
-          </article>
+          <a className="note-row" key={post.slug} href={`/notes/${post.slug}/`}>
+            <span>{post.title}</span>
+            <time dateTime={post.date}>{post.date.replaceAll('-', '.')}</time>
+          </a>
         ))}
-      </section>
-    </main>
+      </main>
+    </>
   );
 }

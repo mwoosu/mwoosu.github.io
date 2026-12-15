@@ -32,16 +32,17 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
   if (!post) notFound();
 
   return (
-    <main>
-      <SiteHeader />
-      <article className="post-shell">
-        <header className="post-header">
-          <a className="back-link" href="/notes/">←</a>
-          <time>{formatPostDate(post.date)}</time>
-          <h1>{post.title}</h1>
-        </header>
-        <div className="prose" dangerouslySetInnerHTML={{ __html: post.html }} />
-      </article>
-    </main>
+    <>
+      <SiteHeader notes />
+      <main className="post-shell">
+        <article>
+          <header className="post-header">
+            <h1>{post.title}</h1>
+            <time dateTime={post.date}>{formatPostDate(post.date)}</time>
+          </header>
+          <div className="prose" dangerouslySetInnerHTML={{ __html: post.html }} />
+        </article>
+      </main>
+    </>
   );
 }

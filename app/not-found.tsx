@@ -6,7 +6,7 @@ export default function NotFound() {
       <SiteHeader />
       <section className="not-found">
         <h1>404.</h1>
-        <a href="/">← home</a>
+        <a href="/">home</a>
       </section>
     </main>
   );

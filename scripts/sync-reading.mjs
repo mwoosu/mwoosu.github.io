@@ -9,6 +9,18 @@ const blog = JSON.parse(await readFile('.openai/hosting.json', 'utf8'));
 if (!manifest.d1 || manifest.project_id !== blog.project_id)
   throw Error('Expected the private blog checkout');
 await mkdir(join(root, 'components/reading'), { recursive: true });
-for (const path of ['components/SiteHeader.tsx', 'app/globals.css', 'components/reading']) {
+for (const path of [
+  'components/SiteHeader.tsx',
+  'app/globals.css',
+  'app/layout.tsx',
+  'app/not-found.tsx',
+  'app/notes/page.tsx',
+  'app/notes/[slug]/page.tsx',
+  'lib/site.ts',
+  'public/woosu.svg',
+  'public/woosu.png',
+  'public/favicon.svg',
+  'components/reading',
+]) {
   await cp(path, join(root, path), { recursive: true });
 }

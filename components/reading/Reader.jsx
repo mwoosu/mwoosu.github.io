@@ -133,7 +133,7 @@ function Line({
   );
 }
 
-function ReadingSheet({ b, edit, lang, list, flush, cursor, toast, capture }) {
+function ReadingSheet({ b, edit, lang, list, flush, cursorRef, toast, capture }) {
   const sheet = useRef(null);
   const resume = resumeTarget(b);
   // Keep older fields mounted even while the reader clears and rewrites one.
@@ -145,14 +145,14 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, toast, capture }) {
   const english = lang === 'en';
   function remember(e) {
     const el = e.currentTarget;
-    cursor.current = { name: el.dataset.field, start: el.selectionStart, end: el.selectionEnd };
+    cursorRef.current = { name: el.dataset.field, start: el.selectionStart, end: el.selectionEnd };
   }
   // A saved edit is a place to return to, not a signal to skip the first pass.
   // Only a live cursor follows the reader between the main and floating windows.
   useLayoutEffect(() => {
     const doc = sheet.current.ownerDocument;
     const w = doc.defaultView;
-    const pos = cursor.current;
+    const pos = cursorRef.current;
     if (!pos) {
       w.scrollTo({ top: 0, behavior: 'instant' });
       return;
@@ -167,7 +167,7 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, toast, capture }) {
       }
     });
     return () => w.cancelAnimationFrame(frame);
-  }, []);
+  }, [cursorRef]);
   function resumeWriting() {
     const el = sheet.current.ownerDocument.getElementById('line-' + resume.name);
     el?.focus({ preventScroll: true });
@@ -409,9 +409,9 @@ async function companion() {
   if (!w) w = window.open('', '_blank', 'popup,width=458,height=735');
   if (!w) throw Error('window');
   const d = w.document;
-  d.title = '논문 옆 노트 · woosu';
+  d.title = 'woosu';
   d.documentElement.lang = 'ko';
-  document.querySelectorAll('style,link[rel="stylesheet"]').forEach((el) => {
+  document.querySelectorAll('style,link[rel="stylesheet"],link[rel="icon"]').forEach((el) => {
     const copy = el.cloneNode(true);
     if (el.href) copy.href = el.href;
     d.head.append(copy);
@@ -440,14 +440,10 @@ export default function Reader({
   toolsRef,
 }) {
   const [side, setSide] = useState(null);
-  const [viewer, setViewer] = useState('');
+  const [viewerOpen, setViewerOpen] = useState(false);
   const [inline, setInline] = useState(false);
+  const viewer = viewerOpen ? pdf : '';
   const pair = inline || !!viewer;
-  useEffect(() => {
-    if (viewer && viewer !== pdf) {
-      setViewer(pdf);
-    }
-  }, [pdf, viewer]);
   const [drag, setDrag] = useState(false);
   const paperTitle = useRef(null);
   const [pastTitle, setPastTitle] = useState(false);
@@ -463,7 +459,7 @@ export default function Reader({
     return () => observer.disconnect();
   }, [side]);
   const holder = useRef(null),
-    cursor = useRef(null);
+    cursorRef = useRef(null);
   useEffect(() => {
     const cleanup = () => {
       if (holder.current && !holder.current.closed) holder.current.close();
@@ -490,11 +486,10 @@ export default function Reader({
     el?.focus({ preventScroll: true });
     el?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }, [quoteId]);
-  useEffect(() => {
-    if (capture?.draft && b.frames?.some((f) => f.id === capture.draft.id)) {
-      setCapture((prev) => prev && { ...prev, draft: null });
-    }
-  }, [b.frames, capture]);
+  // A saved excerpt must not reappear as a pending draft if it is deleted.
+  if (capture?.draft && b.frames?.some((f) => f.id === capture.draft.id)) {
+    setCapture({ ...capture, draft: null });
+  }
   function capturePhrase() {
     const target = captureTarget(b, crypto.randomUUID());
     const active = document.activeElement;
@@ -548,7 +543,7 @@ export default function Reader({
     let late = false;
     const fallback = () => {
       late = true;
-      if (attached && pdf.startsWith('blob:')) setViewer(pdf);
+      if (attached && pdf.startsWith('blob:')) setViewerOpen(true);
       else setInline(true);
       toast('이 브라우저에서는 현재 창을 나눠서 쓸 수 있어요.');
     };
@@ -582,16 +577,16 @@ export default function Reader({
     if (!file) return;
     if (!(/\.pdf$/i.test(file.name) || file.type === 'application/pdf'))
       return toast('PDF 파일을 선택하세요.');
-    const url = connect(file);
+    connect(file);
     setInline(false);
-    setViewer(url);
+    setViewerOpen(true);
   }
   useImperativeHandle(toolsRef, () => ({
     pop,
     load,
     reusePdf() {
       setInline(false);
-      setViewer(pdf);
+      setViewerOpen(true);
     },
     capturePhrase,
   }));
@@ -622,7 +617,7 @@ export default function Reader({
     </header>
   );
   const writerPane = (
-    <ReadingSheet {...{ b, list, edit, lang, flush, cursor, toast, capture }} />
+    <ReadingSheet {...{ b, list, edit, lang, flush, cursorRef, toast, capture }} />
   );
   const floatLabel = side ? '창 합치기' : '분할 닫기';
   const action = (
@@ -718,7 +713,7 @@ export default function Reader({
               toast('선택한 문장을 원문 메모에 남겼어요.');
             }}
             close={() => {
-              setViewer('');
+              setViewerOpen(false);
               setInline(false);
             }}
           />
