@@ -600,10 +600,8 @@ body:has(.woosu dialog[open]) {
 }
 .rd-leaf,
 .rd-away {
-  /* The reader usually sits in the right-hand half of a large display. */
   width: min(49rem, calc(100% - 64px));
-  margin-left: max(32px, calc((100% - 49rem) * 0.4));
-  margin-right: auto;
+  margin-inline: auto;
   padding: 0 0 110px;
 }
 .rd-away > p {
@@ -1073,9 +1071,6 @@ body:has(.woosu dialog[open]) {
   margin-top: 36px;
 }
 @container page (max-width: 740px) {
-  .rd-leaf {
-    margin-inline: auto;
-  }
   .woosu .rd-toolbar {
     gap: 14px;
   }
