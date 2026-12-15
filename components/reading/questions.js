@@ -61,12 +61,32 @@ export const core = [
   {
     key: 'approach',
     label: '문제와 해법',
+    englishLabel: 'Problem and approach',
+    where: ['Introduction · Methods', '서론 · 관련 연구 · 방법'],
+    hint: [
+      'Imagine how you would solve the problem. Where do the authors take a different path?',
+      '저자의 해법을 잠깐 가리고, 나라면 어떻게 풀지 떠올린 뒤 차이를 찾는다.',
+    ],
+    stem: [
+      'Earlier approaches struggled with …, so the authors changed … to make … possible.',
+      '기존 방법은 …에서 막혔다. 저자는 …을 바꿔 …을 가능하게 했다.',
+    ],
     text: ['What problem did the authors tackle, and how?', '저자들은 어떤 문제를 어떻게 풀었나?'],
     ids: [1, 2, 5],
   },
   {
     key: 'evidence',
     label: '근거와 한계',
+    englishLabel: 'Evidence and limits',
+    where: ['Proof · Results', '증명 · 실험 결과'],
+    hint: [
+      'Find the decisive result or proof. Would the claim survive a different assumption or comparison?',
+      '결론을 뒷받침하는 대목을 찾는다. 가정이나 비교 기준 하나를 바꿔도 결론이 같을까?',
+    ],
+    stem: [
+      'The evidence on p. … supports … under …, but leaves … open.',
+      '… 조건에서 …이 확인됐다(…쪽). …인 경우에도 그럴지는 모른다.',
+    ],
     text: [
       'What does the evidence establish, and under what conditions?',
       '어떤 근거로 어디까지 믿을 수 있나?',
@@ -75,9 +95,19 @@ export const core = [
   },
   {
     key: 'transfer',
-    label: '내 연구에 적용',
+    label: '내 연구에 가져갈 것',
+    englishLabel: 'What I can use',
+    where: ['Discussion · Conclusion', '논의 · 결론'],
+    hint: [
+      'Choose one idea, comparison or writing technique. How could you try it on a small scale?',
+      '아이디어, 비교 방법, 글쓰기 중 하나를 골라 내 연구에서 작게 시험할 방법을 찾는다.',
+    ],
+    stem: [
+      'In my own work, I could change … and check whether …',
+      '내 연구의 …에 …을 써 본다. 효과는 …로 판단한다.',
+    ],
     text: ['What will I take from this paper into my own work?', '내 연구에 무엇을 가져갈까?'],
-    ids: [6, 7, 8],
+    ids: [7, 6, 8],
   },
 ].map((q) => ({ ...q, follow: q.ids.map((i) => common[i - 1]), url: sources[1][1] }));
 
@@ -154,45 +184,34 @@ export function buildQuestions() {
 }
 export const flatten = (list) => list.flatMap((group) => [group, ...group.children]);
 
-// A paper's argument and the reader's response share a page. These are stable
-// storage keys, not a prescribed order for answering or a completion metric.
-const thread = [
-  ['g1', 'Earlier work left…', '기존 연구에서 해결하지 못한 점은…'],
-  ['g2', 'The central idea is…', '핵심 아이디어는…'],
-  ['g3', 'The authors support their claim with…', '저자가 제시한 근거는…'],
-  ['g5', 'The new insight is…', '이전에는 몰랐고 이제 알게 된 것은…'],
-  ['g4', 'I would trust this result when…', '내가 이 결과를 신뢰할 수 있는 조건은…'],
-  ['g7', 'I am still wondering…', '읽다가 걸린 대목이나 아직 풀리지 않은 의문…'],
-  ['g6', 'One direction to explore is…', '다음에 살펴볼 만한 방향은…'],
-  ['g8', 'In my own work, I could…', '내 연구나 글쓰기에 가져갈 한 가지…'],
-];
-
 function related(q) {
   if (q.key === 'skim') return 'g1';
   if (q.key === 'rebuild') return 'g4';
   if (q.key === 'deep') return 'g6';
   if (q.key === 'guide0') return 'g2';
   if (q.key === 'guide1' || q.key.startsWith('step')) return 'g3';
-  return { approach: 'g2', evidence: 'g3', transfer: 'g8' }[q.parent || q.key] || 'g8';
+  return 'g8';
 }
 
-export function journalRows(list, answers = {}) {
-  const all = flatten(list);
-  const byKey = new Map(all.map((q) => [q.key, q]));
-  const rows = thread.map(([key, en, ko]) => ({
-    ...byKey.get(key),
-    stem: [en, ko],
-    prior: [],
+// One writing space per group. Retain any earlier answers under their own
+// questions, in their original fields, without merging or copying their text.
+export function journalGroups(list, answers = {}) {
+  const byKey = new Map(flatten(list).map((q) => [q.key, q]));
+  const groups = list.filter((g) => g.key !== 'skim').map((g) => ({
+    ...g,
+    prompts: g.children.filter((q) => q.number).map((q) => ({
+      ...q,
+      hasAnswer: !!answers[q.key]?.trim(),
+      prior: [],
+    })),
   }));
-  const main = new Map(rows.map((row) => [row.key, row]));
-  // Before the continuous sheet, notes could also be saved against a table,
-  // a grouped prompt or a custom exercise. Show only the ones with actual text.
+  const main = new Map(groups.flatMap((g) => g.prompts.map((q) => [q.key, q])));
   for (const [key, body] of Object.entries(answers)) {
-    if (!body.trim() || main.has(key)) continue;
+    if (!body.trim() || main.has(key) || groups.some((g) => g.key === key)) continue;
     const q = byKey.get(key) || { key, text: ['Earlier note', '이전 메모'] };
     main.get(related(q)).prior.push(q);
   }
-  return rows;
+  return groups;
 }
 
 // Use what the reader kept, never how many prompts they completed.
@@ -207,8 +226,14 @@ export function hasReading(b) {
   );
 }
 
+export function takeaway(b) {
+  return b.answers?.transfer?.trim() || b.answers?.g8?.trim() || '';
+}
+
 export function readingPreview(b) {
   const texts = [
+    !b.done && b.bookmark,
+    takeaway(b),
     b.bookmark,
     b.answers?.[b.focus],
     b.focus === 'excerpts' && b.excerpts,
@@ -218,7 +243,6 @@ export function readingPreview(b) {
         .map((k) => f[k]),
     ),
     b.note,
-    b.answers?.g8,
     ...Object.values(b.answers || {}),
     b.excerpts,
     ...framesOf(b).flatMap((f) => [f.mine, f.pattern, f.quote]),
@@ -228,15 +252,16 @@ export function readingPreview(b) {
 }
 
 export function writtenSections(b, list) {
-  // Keep the author's own sequence, even if the first idea was about a limitation.
+  // New notes read in the same order as the sheet, even when written backwards.
+  // Older notebooks keep their original sequence and question headings.
+  const entries = Object.entries(b.answers || {}).filter(([, v]) => v.trim());
+  const grouped = entries.every(([key]) => core.some((g) => g.key === key));
   const byKey = new Map(flatten(list).map((q) => [q.key, q.text[1]]));
-  const pairs = Object.entries(b.answers || {}).map(([key, v]) => [
-    key,
-    byKey.get(key) || '이전 메모',
-    v,
-  ]);
+  const pairs = grouped
+    ? core.map((g) => [g.key, g.label, b.answers?.[g.key]])
+    : entries.map(([key, v]) => [key, byKey.get(key) || '이전 메모', v]);
   return [
-    ['note', '메모', b.note],
+    ['note', '읽으며 든 생각', b.note],
     ...pairs,
     ['excerpts', '원문 메모', b.excerpts],
     ...frameSections(b).map(({ key, name, body }) => [key, name, body]),
@@ -250,8 +275,12 @@ export function feedbackRequest(b) {
   if (b.feedback?.trim()) return b.feedback.trim();
   const frames = framesOf(b);
   const requests = [];
-  if (b.note?.trim() || Object.values(b.answers || {}).some((v) => v.trim())) {
-    requests.push('내 메모에서 주장과 근거가 잘 이어지는지 짚고, 더 생각할 질문 한 가지를 제안해 주세요.');
+  const written = Object.keys(b.answers || {}).filter((key) => b.answers[key].trim());
+  if (b.note?.trim() || written.length) {
+    if (b.note?.trim() || written.some((key) => !['transfer', 'g6', 'g7', 'g8'].includes(key))) {
+      requests.push('저자의 주장과 내 해석을 구분해 주세요. 메모에서 주장과 근거가 잘 이어지는지, 어디까지 믿을 수 있는지 짚어 주세요.');
+    }
+    requests.push('내 연구에 적용할 때 결론을 바꿀 만한 조건 하나와, 그걸 가장 간단히 확인할 방법을 제안해 주세요. 메모에 없는 사실은 추측하지 마세요.');
   }
   if (frames.some((f) => f.quote.trim()) || b.excerpts?.trim()) {
     requests.push(

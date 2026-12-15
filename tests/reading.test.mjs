@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from 'js-yaml';
 import {
-  journalRows,
+  journalGroups,
   hasReading,
   readingPreview,
   blogDraft,
@@ -52,8 +52,16 @@ test('Legacy three-part first-pass marks split independently on edit', () => {
   for (const value of ['', '010', '01101']) assert.equal(validSkim(value), true);
 });
 
-test('A new paper has eight directly writable questions with original references', () => {
-  const rows = journalRows(list);
+test('Eight sourced questions share three optional writing spaces', () => {
+  const groups = journalGroups(list);
+  assert.deepEqual(groups.map((g) => g.key), ['approach', 'evidence', 'transfer']);
+  assert.deepEqual(groups.map((g) => g.prompts.map((p) => p.number)), [[1, 2, 5], [3, 4], [7, 6, 8]]);
+  for (const g of groups) {
+    assert.ok(g.englishLabel && g.label && g.where.every(Boolean) && g.stem.every(Boolean));
+    assert.ok(g.hint.every((tip, i) => tip && tip !== g.stem[i]));
+    assert.ok(g.prompts.every((q) => q.parent === g.key && !q.hasAnswer));
+  }
+  const rows = groups.flatMap((g) => g.prompts);
   assert.equal(rows.length, 8);
   assert.deepEqual(
     new Set(rows.map((r) => r.key)),
@@ -76,18 +84,18 @@ test('Every paper uses the same questions and source numbers regardless of its c
     guide: [['custom', 'prompt']],
     lesson: { role: 'step' },
   };
-  const expected = journalRows(list);
+  const expected = journalGroups(list).flatMap((g) => g.prompts);
   assert.deepEqual(
     expected.map((q) => q.number),
-    [1, 2, 3, 5, 4, 7, 6, 8],
+    [1, 2, 5, 3, 4, 7, 6, 8],
   );
   assert.ok(expected.every((q) => q.key === 'g' + q.number && !q.steps && !q.specific));
   assert.deepEqual(buildQuestions(seeded), list);
   assert.deepEqual(sampleFor('', seeded), sampleFor(''));
   const notes = { step0: 'My old note', guide2: 'An earlier idea' };
-  const legacy = journalRows(buildQuestions(seeded), notes).flatMap((q) =>
-    q.prior.map((p) => p.key),
-  );
+  const legacy = journalGroups(buildQuestions(seeded), notes)
+    .flatMap((g) => g.prompts)
+    .flatMap((q) => q.prior.map((p) => p.key));
   assert.deepEqual(legacy, ['step0', 'guide2']);
   assert.deepEqual(
     writtenSections({ ...blank, answers: notes }, list).map((s) => s.body),
@@ -152,11 +160,55 @@ test('Earlier answers appear once beside the relevant prompt, including when the
     transfer: 'A possible experiment',
     guide1: '  ',
   };
-  const rows = journalRows(list, answers);
-  assert.equal(rows.find((r) => r.key === 'g2').prior[0].key, 'approach');
-  const keys = rows.flatMap((r) => [r.key, ...r.prior.map((p) => p.key)]);
+  const groups = journalGroups(list, answers);
+  const rows = groups.flatMap((g) => g.prompts);
+  assert.equal(rows.find((r) => r.key === 'g2').parent, 'approach');
+  assert.deepEqual(rows.filter((r) => r.hasAnswer).map((r) => r.key), ['g1','g2']);
+  const keys = [
+    ...groups.map((g) => g.key),
+    ...rows.flatMap((r) => [...(r.hasAnswer ? [r.key] : []), ...r.prior.map((p) => p.key)]),
+  ];
   assert.equal(keys.length, new Set(keys).size);
   for (const [k, v] of Object.entries(answers)) assert.equal(keys.includes(k), !!v.trim());
+});
+
+test('A single takeaway is enough to find a finished paper again', () => {
+  const answers = { transfer: 'Hold the budget fixed.' };
+  const note = { ...blank, bookmark: 'p. 5', focus: 'note', answers };
+  assert.equal(readingPreview(note), 'p. 5');
+  assert.equal(readingPreview({ ...note, done: true }), answers.transfer);
+  assert.equal(readingPreview({ ...note, done: true, answers: {g8: 'Earlier insight'} }), 'Earlier insight');
+  assert.equal(readingPreview({ ...note, done: true, answers: {} }), 'p. 5');
+  assert.deepEqual(writtenSections(note, list).map((s) => s.body), [answers.transfer]);
+  assert.match(feedbackRequest(note), /결론을 바꿀 만한 조건/);
+  assert.doesNotMatch(feedbackRequest(note), /저자의 주장/);
+  assert.match(feedbackRequest(note), /추측하지 마세요/);
+  assert.equal(validAnswers(answers), true);
+});
+
+test('The collected note follows the sheet even if the takeaway was written first', () => {
+  const answers = { transfer: 'Try it', evidence: 'A bound', approach: 'A new idea' };
+  const sections = writtenSections({ ...blank, answers }, list);
+  assert.deepEqual(sections.map((s) => s.body), ['A new idea', 'A bound', 'Try it']);
+  assert.deepEqual(sections.map((s) => s.name), ['문제와 해법', '근거와 한계', '내 연구에 가져갈 것']);
+  assert.deepEqual(Object.keys(answers), ['transfer', 'evidence', 'approach']);
+});
+
+test('Every previous answer keeps exactly one editable home and is exported once', () => {
+  const keys = [
+    'approach', 'evidence', 'transfer', 'skim', 'rebuild', 'deep',
+    ...Array.from({ length: 8 }, (_, i) => 'g' + (i + 1)),
+    'guide0', 'guide1', 'guide2', 'step0', 'step1', 'step2', 'step3', 'step4',
+  ];
+  const answers = Object.fromEntries(keys.map((k) => [k, 'Saved ' + k]));
+  const groups = journalGroups(list, answers);
+  const fields = groups.flatMap((group) => [
+    group.key,
+    ...group.prompts.flatMap((p) => [...(p.hasAnswer ? [p.key] : []), ...p.prior.map((a) => a.key)]),
+  ]);
+  assert.equal(validAnswers(answers), true);
+  assert.deepEqual(fields.sort(), [...keys].sort());
+  assert.deepEqual(writtenSections({ ...blank, answers }, list).map((s) => s.body), Object.values(answers));
 });
 
 import {

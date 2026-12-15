@@ -5,10 +5,11 @@ import Paper from './Paper.jsx';
 import { FrameEditor } from './Frames.jsx';
 import { appendFrame, captureTarget, frameName, framesOf } from './frames.js';
 import { SiteHeader } from '../SiteHeader';
-import { checkedAt, fiveCs, hasReading, journalRows, skim, skimFlags } from './questions.js';
+import { checkedAt, fiveCs, hasReading, journalGroups, skim, skimFlags } from './questions.js';
 import { sources } from './references.js';
 
 const icons = {
+  check: 'M5 12l4 4 10-10',
   mark: 'M6 3h12v18l-6-4-6 4z',
   pdf: 'M5 2h9l5 5v15H5zM14 2v6h5M8 13h8m-8 4h6',
   more: 'M5 12h.2M12 12h.2M19 12h.2',
@@ -76,6 +77,7 @@ function Line({
   label,
   value,
   placeholder,
+  starter,
   write,
   flush,
   remember,
@@ -83,6 +85,7 @@ function Line({
   rows = 3,
 }) {
   const ref = useRef(null);
+  const [writing, setWriting] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current;
     if (el.ownerDocument.defaultView.CSS.supports('field-sizing', 'content')) return;
@@ -110,13 +113,17 @@ function Line({
       rows={rows}
       aria-label={label}
       value={value || ''}
-      placeholder={placeholder}
+      placeholder={writing && starter ? starter : placeholder}
       lang={english ? 'en' : undefined}
       spellCheck={english}
       onChange={(e) => write(e.target.value)}
-      onFocus={remember}
+      onFocus={(e) => {
+        if (starter) setWriting(true);
+        remember(e);
+      }}
       onSelect={remember}
       onBlur={(e) => {
+        if (starter) setWriting(false);
         remember(e);
         flush();
       }}
@@ -129,8 +136,8 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
   const initial = useRef(
     cursor.current?.name || (b.focus === 'draft' ? frameName(framesOf(b)[0].id, 'mine') : b.focus),
   );
-  const earlier = useRef(b.answers);
-  const rows = journalRows(list, earlier.current);
+  // Keep older fields mounted even while the reader clears and rewrites one.
+  const [groups] = useState(() => journalGroups(list, b.answers));
   const flags = skimFlags(b.skim);
   const english = lang === 'en';
   function remember(e) {
@@ -156,30 +163,30 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
     });
     return () => w.cancelAnimationFrame(frame);
   }, []);
-  function line(name, label, placeholder, answer = false, rows = 1) {
+  function line(name, label, placeholder, answer = false, rows = 1, starter) {
     const value = answer ? b.answers?.[name] : b[name];
     const write = (text) => {
       const patch = answer ? { answers: { ...b.answers, [name]: text } } : { [name]: text };
       edit({ ...patch, focus: name });
     };
-    return <Line {...{ name, label, value, placeholder, write, flush, remember, rows }} />;
+    return <Line {...{ name, label, value, placeholder, starter, write, flush, remember, rows }} />;
   }
   function item(row) {
-    const { key, text, url, cite, number } = row;
+    const { key, text, url, cite, number, hasAnswer, parent } = row;
     const label = text[lang === 'en' ? 0 : 1];
     return (
       <section className="rd-question" key={key} data-prompt={key}>
         <div className="rd-heading">
           <h3>
-            <label htmlFor={'line-' + key}>
+            <label htmlFor={'line-' + (hasAnswer ? key : parent)}>
               <Pair text={text} lang={lang} />
             </label>
           </h3>
           <Out className="rd-source" href={url} title={cite} aria-label={cite}>
-            {number}
+            [{number}]
           </Out>
         </div>
-        {line(key, label, '', true)}
+        {hasAnswer && line(key, label, '', true)}
         {row.prior.map((old) => (
           <div key={old.key} className="rd-old">
             <label htmlFor={'line-' + old.key}>
@@ -196,7 +203,10 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
       <div className="rd-overview">
         <div>
           <div className="rd-skim-head">
-            <h2 id="skim-heading">{english ? 'First pass' : '처음 훑기'}</h2>
+            <h2 id="skim-heading">
+              {english ? 'First pass' : '처음 훑기'}{' '}
+              <span className="rd-pace">{english ? '5–10 min' : '5–10분'}</span>
+            </h2>
             <Out href={sources[0][1] + '#page=1'}>Keshav §2.1</Out>
           </div>
           <ol>
@@ -232,6 +242,11 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
           </table>
         </div>
       </div>
+      <p className="rd-stop">
+        {english
+          ? 'If this paper cannot inform your decision, stop here. Otherwise, trace one relevant claim back to its evidence.'
+          : '내 연구와 닿는 주장 하나를 골라 근거까지 따라간다. 그런 주장이 없다면 여기서 멈춘다.'}
+      </p>
     </section>
   );
   return (
@@ -258,9 +273,9 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
           {line(
             'note',
             english ? 'Reading notes' : '읽으며 든 생각',
-            english ? 'What made me pause?' : '어디에서 눈길이 멈췄나?',
+            english ? 'What do I need to find out for my own work?' : '지금 내 연구에서 이 논문으로 확인하고 싶은 건…',
             false,
-            3,
+            2,
           )}
           <div className="rd-thread">
             <label htmlFor="line-bookmark">
@@ -285,22 +300,40 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
           className="rd-margin"
           aria-label={english ? 'Reading questions' : '읽으며 생각할 질문'}
         >
-          {[
-            [english ? 'The argument' : '논문의 논리', rows.slice(0, 4)],
-            [english ? 'My response' : '내 생각', rows.slice(4)],
-          ].map(([heading, questions], i) => (
-            <section className="rd-part" key={i}>
+          {groups.map((group) => (
+            <section className="rd-part" key={group.key} aria-labelledby={'part-' + group.key}>
               <div className="rd-part-heading">
-                <h2>{heading}</h2>
-                {i === 0 && (
-                  <Out href={sources[1][1]} title="How to Read an Engineering Research Paper">
-                    Griswold
-                  </Out>
-                )}
+                <h2 id={'part-' + group.key}>
+                  <label htmlFor={'line-' + group.key}>
+                    {english ? group.englishLabel : group.label}
+                  </label>
+                </h2>
+                <span className="rd-where" title={lang === 'both' ? group.where[0] : undefined}>
+                  {group.where[english ? 0 : 1]}
+                </span>
               </div>
-              {questions.map(item)}
+              {group.prompts.map(item)}
+              {line(
+                group.key,
+                english ? group.englishLabel : group.label,
+                group.hint[english ? 0 : 1],
+                true,
+                2,
+                group.stem[english ? 0 : 1],
+              )}
             </section>
           ))}
+          <div className="rd-finish">
+            <span>
+              {english
+                ? 'Stop when more detail would no longer change your next move.'
+                : '더 읽어도 다음에 할 일이 달라지지 않으면 여기서 마친다.'}
+            </span>
+            <button type="button" aria-pressed={b.done} onClick={() => edit({ done: !b.done })}>
+              {b.done && <Icon name="check" size={14} />}
+              {b.done ? (english ? 'Read' : '읽음') : (english ? 'Mark as read' : '읽음으로 표시')}
+            </button>
+          </div>
         </section>
         <section
           className="rd-part rd-language"
