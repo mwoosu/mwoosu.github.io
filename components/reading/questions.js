@@ -62,10 +62,10 @@ const questionStems = {
   g2: ['The authors’ key idea is…', '저자의 핵심 아이디어는 …'],
   g3: ['To test their approach, the authors…', '저자는 이 해법을 검증하기 위해 …'],
   g4: ['I’d take a closer look at…', '내가 좀 더 따져 보고 싶은 건 …'],
-  g5: ['What’s new here is…', '기존 연구와 가장 다른 점은 …'],
+  g5: ['What this study adds is…', '이 연구가 새로 보탠 건 …'],
   g6: ['If I were to build on this work, I’d…', '이 연구를 이어 간다면 …'],
   g7: ['I still wonder…', '아직 궁금한 건 …'],
-  g8: ['What I want to remember is…', '오래 기억하고 싶은 건 …'],
+  g8: ['My main takeaway is…', '내게 이 논문의 핵심은 …'],
 };
 
 // Each of Griswold's original questions appears once, under the decision it helps with.
@@ -75,7 +75,7 @@ export const core = [
     label: '문제와 해법',
     englishLabel: 'Problem and approach',
     where: ['Introduction · Methods', '서론 · 관련 연구 · 방법'],
-    hint: ['How would I approach this problem?', '나라면 이 문제를 어떻게 풀까?'],
+    hint: ['How would I solve this under the same assumptions?', '같은 조건에서 나라면 어떻게 풀까?'],
     stem: ['I’d start by…', '나라면 먼저 …'],
     text: ['What problem did the authors tackle, and how?', '저자들은 어떤 문제를 어떻게 풀었나?'],
     ids: [1, 2, 5],
@@ -98,7 +98,7 @@ export const core = [
     label: '내 연구에 가져갈 것',
     englishLabel: 'What I can use',
     where: ['Discussion · Conclusion', '논의 · 결론'],
-    hint: ['Where does this connect with my own work?', '내 연구와 맞닿는 지점은 어디일까?'],
+    hint: ['Where does this connect with my research or writing?', '내 연구나 글과 맞닿는 대목은 어디일까?'],
     stem: ['In my own work, …', '내 연구에 비춰 보면 …'],
     text: ['What will I take from this paper into my own work?', '내 연구에 무엇을 가져갈까?'],
     ids: [7, 6, 8],

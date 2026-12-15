@@ -78,6 +78,15 @@ test('Eight sourced questions share three optional writing spaces', () => {
     assert.ok(q.text.every(Boolean) && q.cite && q.url);
   }
 });
+test('Each numbered link targets the original question, never a local writing cue', () => {
+  const rows = journalGroups(list).flatMap((group) => group.prompts);
+  for (const q of rows) {
+    const [guide, target] = q.url.split('#:~:text=');
+    assert.equal(guide, 'https://cseweb.ucsd.edu/~wgg/CSE210/howtoread.html');
+    assert.equal(decodeURIComponent(target), q.text[0]);
+    assert.notEqual(q.stem[0], q.text[0]);
+  }
+});
 test('An empty editor offers one opening for its own hint and one per source question', () => {
   const groups = journalGroups(list);
   const prompts = groups.flatMap((g) => [g, ...g.prompts]);

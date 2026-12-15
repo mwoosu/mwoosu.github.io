@@ -14,6 +14,17 @@ test('Reading always starts with the guide and ends after the last excerpt', asy
     optimizeDeps: { noDiscovery: true },
   });
   t.after(() => server.close());
+  const { default: Basis } = await server.ssrLoadModule('/components/reading/ReadingBasis.jsx');
+  for (const lang of ['ko', 'both', 'en']) {
+    const basis = renderToStaticMarkup(createElement(Basis, { lang }));
+    assert.match(basis, /Keshav §2.1/);
+    assert.match(basis, /Keshav §2.3/);
+    assert.match(basis, /Griswold/);
+    assert.match(basis, /hanson00.pdf#page=2/);
+    assert.match(basis, /collins_brown_holum/);
+    assert.match(basis, /s10648-018-9434-x/);
+    assert.doesNotMatch(basis, /<(input|textarea|form)\b/);
+  }
   const { default: Reader } = await server.ssrLoadModule('/components/reading/Reader.jsx');
   const list = buildQuestions();
   const saved = {

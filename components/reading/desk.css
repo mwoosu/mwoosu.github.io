@@ -315,6 +315,50 @@ body:has(.woosu dialog[open]) {
   border-top: 1px solid var(--border);
   margin: 7px 0;
 }
+.woosu dialog:has(.rd-basis) {
+  width: min(550px, 93vw);
+}
+.rd-basis {
+  color: #343434;
+  font: 1rem/1.65 Arial, sans-serif;
+  text-wrap: pretty;
+}
+.rd-basis section {
+  margin-top: 19px;
+}
+.rd-basis section:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+}
+.rd-basis header,
+.rd-studies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+.rd-basis header {
+  justify-content: space-between;
+}
+.woosu .rd-basis h3 {
+  font-size: 1rem;
+  color: var(--ink);
+  margin: 0 0 4px;
+}
+.woosu .rd-basis a {
+  display: inline;
+  font: 1em/1.6 var(--serif);
+  text-decoration: underline;
+  text-decoration-color: #aaa;
+  text-underline-offset: 3px;
+}
+.woosu .rd-basis :is(header, .rd-studies) a {
+  font-size: 0.9375rem;
+  color: #505050;
+}
+.rd-studies {
+  margin-top: 6px;
+}
 .fileBtn input {
   width: 1px;
   height: 1px;

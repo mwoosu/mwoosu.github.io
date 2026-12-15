@@ -2,6 +2,27 @@ export const sources = [
   ['Keshav', 'https://svr-sk818-web.cl.cam.ac.uk/keshav/papers/07/paper-reading.pdf'],
   ['Griswold', 'https://cseweb.ucsd.edu/~wgg/CSE210/howtoread.html'],
 ];
+// Reading advice and learning research have different roles in this notebook.
+export const readingSources = {
+  firstPass: ['Keshav §2.1', sources[0][1] + '#page=1', 'How to Read a Paper'],
+  questions: [...sources[1], 'How to Read an Engineering Research Paper'],
+  reconstruct: ['Keshav §2.3', sources[0][1] + '#page=2', 'How to Read a Paper'],
+  readInDepth: [
+    'Hanson & McNamee · p. 2',
+    'https://cs.stanford.edu/people/chrismre/cs345/rl/hanson00.pdf#page=2',
+    'How to Read a Paper · Reading in Depth',
+  ],
+  cues: [
+    'Collins et al. (1991)',
+    'https://www.aft.org/ae/winter1991/collins_brown_holum#:~:text=PLANNING%20CUES%20FOR%20OPINION%20ESSAYS',
+    'Cognitive Apprenticeship · Planning cues from Scardamalia et al. (1984)',
+  ],
+  explain: [
+    'Bisra et al. (2018)',
+    'https://link.springer.com/article/10.1007/s10648-018-9434-x',
+    'Inducing Self-Explanation: a Meta-Analysis',
+  ],
+};
 export const griswold = [
   'What are the motivations for this work?',
   'What is the proposed solution?',
@@ -28,7 +49,8 @@ export const common = griswold.map((q, i) => ({
   group: '읽기',
   text: [q, questionsKo[i]],
   by: 'Griswold · 질문 ' + (i + 1),
-  name: 'How to Read an Engineering Research Paper',
-  url: sources[1][1],
+  name: readingSources.questions[2],
+  // Browsers without text fragments still open the original guide.
+  url: sources[1][1] + '#:~:text=' + encodeURIComponent(q).replaceAll('-', '%2D'),
   type: '원문 질문 · 한국어 번역',
 }));
