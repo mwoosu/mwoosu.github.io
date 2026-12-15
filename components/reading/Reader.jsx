@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import Paper from './Paper.jsx';
 import { FrameEditor } from './Frames.jsx';
 import { appendFrame, captureTarget, frameName } from './frames.js';
+import { isPassage, pasteFrames } from './paste.js';
 import { SiteHeader } from '../SiteHeader';
 import { checkedAt, fiveCs, journalGroups, resumeTarget, skim, skimFlags } from './questions.js';
 import { sources } from './references.js';
@@ -141,6 +142,62 @@ function Line({
         flush();
       }}
     />
+  );
+}
+
+// A paste in the reading margin is a capture. A paste into a note, search,
+// practice, or an existing quotation is always ordinary native editing.
+function PasteNotice({ b, edit, capture }) {
+  const anchor = useRef(null);
+  const [last, setLast] = useState(null);
+  useEffect(() => {
+    const doc = anchor.current.ownerDocument;
+    function receive(e) {
+      if (e.defaultPrevented || doc.querySelector('dialog[open]') || e.clipboardData?.files?.length) return;
+      const el = e.target;
+      const field = el?.dataset?.field;
+      const target = !el?.value && field?.match(/^frame\.([a-z0-9-]+)\.quote$/)?.[1];
+      if (!target && (el?.isContentEditable || el?.closest?.('input, textarea, select, [contenteditable], [role="textbox"]'))) return;
+      if (!target && el !== doc.body && el !== doc.documentElement && !el?.closest?.('.woosu')) return;
+      const text = e.clipboardData?.getData('text/plain') || '';
+      if (!text.trim() || (target ? text.length > 32000 : !isPassage(text))) return;
+      const result = pasteFrames(b, text, { target, draft: capture?.draft });
+      e.preventDefault();
+      if (!result) {
+        setLast({ message: '이미 담은 문장이에요.' });
+        return;
+      }
+      const { patch, count } = result;
+      const undo = {
+        frames: b.frames, phrase: b.phrase, meaning: b.meaning,
+        draft: b.draft, snapshot: b.snapshot, focus: b.focus || '',
+      };
+      edit(patch);
+      setLast({ message: count + '문장 담았어요.', frames: patch.frames, undo });
+      if (target) el.blur();
+    }
+    doc.addEventListener('paste', receive);
+    return () => doc.removeEventListener('paste', receive);
+  }, [b, edit, capture]);
+  useEffect(() => {
+    if (!last) return;
+    const timer = setTimeout(() => setLast(null), 7000);
+    return () => clearTimeout(timer);
+  }, [last]);
+  return (
+    <div ref={anchor} className="rd-pasted" role="status">
+      {last && (
+        <div className="notice">
+          {last.message}
+          {last.undo && b.frames === last.frames && (
+            <button type="button" onClick={() => {
+              edit({ ...last.undo, focus: b.focus?.startsWith('frame.') ? last.undo.focus : b.focus });
+              setLast(null);
+            }}>되돌리기</button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -297,6 +354,7 @@ function ReadingSheet({ b, edit, lang, list, flush, cursorRef, toast, capture, r
         }
       }}
     >
+      <PasteNotice b={b} edit={edit} capture={capture} />
       {guide}
       <div className="rd-spread">
         <section className="rd-open-note" aria-labelledby="note-heading">
@@ -676,6 +734,7 @@ export default function Reader({
             onMouseDown={(e) => e.preventDefault()}
             onClick={capturePhrase}
             aria-label="원문 문장 적기"
+            data-hint="빈 곳에 붙여넣기 · ⌘V 또는 Ctrl+V"
           >
             <Icon name="quote" size={19} />
           </button>

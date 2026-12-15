@@ -174,7 +174,15 @@ export function validFrames(frames) {
   });
 }
 export function framesOf(b) {
-  if (b.frames?.length) return b.frames;
+  if (b.frames?.length) {
+    // An old "try this template" action saved the sample as a real entry.
+    // Suppress only the untouched sample. Never drop an annotation or draft.
+    const visible = b.frames.filter((f) => !(
+      f.role === 'purpose' && f.pattern === moves.purpose.form && f.cue === moves.purpose.ko &&
+      !f.quote && !f.section && !f.page && !f.mine && !f.before && !f.reuse
+    ));
+    return visible.length ? visible : [newFrame(b.frames[0].id)];
+  }
   return [
     {
       ...newFrame(),
@@ -262,6 +270,10 @@ const keywords = {
 };
 // Capture only the original connective words, including "In order" when present.
 const signals = [
+  ['purpose', /\b(the (?:main )?(?:aim|purpose|objective) of)\s+[^,.;!?]{2,100}\s+(is to)\b/di],
+  ['define', /\b((?:the )?objective function (?:minimizes|maximizes)|we formulate)\b/di],
+  ['prior', /\b(has been (?:widely )?(?:applied to|used to|studied)|has received (?:considerable|increasing) attention)\b/di],
+  ['interpret', /\b(it is (?:important|worth|interesting) (?:to note|noting) that|this can be explained by)\b/di],
   ['gap', /\b((?:it )?remains? (?:unclear|unknown|an open question) whether|little is known about|few studies have)\b/di],
   ['purpose', /^(in order to|to)\s+[^,.;!?]{2,180},\s+(we|this (?:study|paper))\b/di],
   ['purpose', /\b(in order to)\s+\w/di],
@@ -271,6 +283,7 @@ const signals = [
   ['define', /\b(we assume that|is defined as|denotes the|under the assumption that)\b/di],
   ['interpret', /\b((?:(?:these|our|the) (?:results|findings|observations) |this )(?:suggests?|indicates?|implies|imply) that|a limitation of|one limitation of|should be interpreted with caution)\b/di],
   ['aim', /\b(we (?:propose|introduce|present|develop)|this (?:paper|study) (?:proposes|introduces|presents)|our (?:main )?contributions? (?:is|are))\b/di],
+  ['step', /\b((?:the )?proposed (?:heuristic|algorithm|method) is based on|we (?:initialize|update|compute|optimize|train|solve))\b/di],
   ['step', /\b(at (?:each|every) (?:iteration|step|epoch)|in each (?:iteration|step|epoch)|the procedure is repeated until)\b/di],
   ['compare', /\b(compared (?:with|to)|in contrast to|in comparison with|differ(?:s)? (?:in|from)|unlike|whereas)\b/di],
   ['result', /\b((?:the |our )?results (?:show|demonstrate|reveal) that|we (?:find|observe|found|observed) that|outperforms?|(?:decreased|increased|fell|rose) from)\b/di],
@@ -287,22 +300,85 @@ export function phraseSignal(f) {
   return null;
 }
 
+// Clipboard text from another window rarely carries the heading or page.
+// A hint is derived for browsing only. Never represent it as a verified source.
+const sectionHints = [
+  ['conclusion', /^(?:in conclusion|to conclude|in this (?:paper|work),? we have|we have (?:presented|proposed|shown|introduced))\b|\bfuture (?:research|work) (?:will|could|may|should)\b/i],
+  ['intro', /\b(?:in this (?:paper|work|article|study),? we (?:propose|study|consider|address|present|introduce|investigate)|the (?:rest|remainder) of (?:the|this) paper|our (?:main )?contributions? (?:is|are|can be))\b/i],
+  ['related', /\b(?:previous (?:work|studies|research) (?:has|have)|prior work (?:has|on)|in the literature|et al\. (?:proposed|introduced|showed))\b/i],
+  ['model', /^(?:let\s+.{1,60}\s+(?:denote|be the set)|the objective function|we formulate the problem|constraints? \(\d+\))\b/i],
+  ['experiment', /\b(?:experimental setup|our experiments|we (?:run|conduct|perform) (?:a series of |our |the )?(?:computational |numerical )?experiments|the (?:test instances|experiments) (?:were|are)|we (?:vary|keep|hold) .{1,100}(?:fixed|constant)|we (?:evaluate|benchmark|test) .{1,90} (?:on|against)\b)/i],
+  ['results', /\b(?:(?:the |our |experimental )?results (?:show|demonstrate|reveal) that|(?:table|figure|fig\.)\s+\d+\s+(?:shows|reports|summarizes|presents)|we (?:find|found|observe|observed) that|outperform(?:s|ed)? .{1,70} by \d)/i],
+  ['discussion', /\b(?:(?:these|our) (?:findings|results) (?:suggest|indicate|imply) that|a limitation of (?:our|this)|should be interpreted with caution)\b/i],
+  ['method', /\b(?:at (?:each|every) (?:iteration|step|epoch)|the proposed (?:algorithm|heuristic|method) (?:is|starts|uses)|we optimize |we (?:update|initialize|compute|calculate|define|train|construct|sample) (?:the |a |an |our )|the (?:procedure|algorithm) (?:is repeated|terminates))\b/i],
+];
+export function suggestedSection(f) {
+  return f.quote?.trim() ? sectionHints.find(([, rule]) => rule.test(f.quote.trim()))?.[0] || '' : '';
+}
+
+// Look beyond the hand-written rules for recurring, contiguous word groups
+// across papers. These ranges are display hints, not inferred writing roles.
+function repeatedPhrases(records) {
+  const counts = new Map();
+  const candidates = new Map();
+  const lead = /^(?:a|an|the|this|these|there|that|we|our|it|is|are|was|were|can|could|may|might|must|has|have|will|would|should|to|as|in|on|at|for|from|with|by|of|if|when|where|while|under|given|based|such|using|which)$/;
+  for (const { id, frames } of records) {
+    for (const f of frames) {
+      const text = f.quote.trim();
+      if (!text || text.length > 1500) continue;
+      const spans = [];
+      const words = [...text.matchAll(/[a-z]+/gi)];
+      for (let i = 0; i + 2 < words.length; i++) {
+        if (!lead.test(words[i][0].toLowerCase())) continue;
+        let functionWords = 1;
+        const start = words[i].index;
+        for (let j = i + 1; j < Math.min(words.length, i + 7); j++) {
+          if (words[j].index !== words[j-1].index + words[j-1][0].length + 1 ||
+              !/\s/.test(text[words[j].index - 1])) break;
+          if (lead.test(words[j][0].toLowerCase())) functionWords++;
+          if (j - i < 2 || functionWords < 2 || /^(a|an|the)$/i.test(words[j][0])) continue;
+          const end = words[j].index + words[j][0].length;
+          const key = text.slice(start, end).toLowerCase();
+          if (!counts.has(key)) counts.set(key, new Set());
+          counts.get(key).add(id);
+          spans.push({ key, start, end });
+        }
+      }
+      candidates.set(f, spans);
+    }
+  }
+  const hints = new Map();
+  for (const [f, spans] of candidates) {
+    let best = null;
+    for (const span of spans) {
+      if (counts.get(span.key).size < 2) continue;
+      if (!best || span.key.length > best.key.length) best = span;
+    }
+    if (best) hints.set(f, { role: '', ranges: [[best.start, best.end]], repeated: true });
+  }
+  return hints;
+}
+
 export function findFrames(records, role = '', section = '', query = '') {
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const entries = [];
-  for (const { id: paperId, body: b } of records) {
-    for (const f of framesOf(b)) {
-      if (!hasText(f) || (section && section !== f.section)) continue;
-      const signal = phraseSignal(f);
+  const papers = records.map(({ id, body }) => ({ id, body, frames: framesOf(body) }));
+  const repeats = repeatedPhrases(papers);
+  for (const { id: paperId, body: b, frames } of papers) {
+    for (const f of frames) {
+      if (!hasText(f)) continue;
+      const chapter = f.section || suggestedSection(f);
+      if (section && section !== chapter) continue;
+      const signal = phraseSignal(f) || repeats.get(f) || null;
       const usage = f.role || signal?.role || '';
       if (role && role !== usage) continue;
       const text = [
         b.title, b.ref, f.quote, f.pattern, f.cue, f.mine, f.before, f.reuse,
         moves[usage]?.ko, moves[usage]?.en, keywords[usage],
-        sections[f.section], sectionNames[f.section],
+        sections[chapter], sectionNames[chapter],
       ].join(' ').toLowerCase();
       if (terms.every((term) => text.includes(term))) {
-        entries.push({ paperId, title: b.title, ref: b.ref, f, usage, signal });
+        entries.push({ paperId, title: b.title, ref: b.ref, f, usage, signal, chapter });
       }
     }
   }
@@ -313,7 +389,7 @@ export function groupFrames(entries, by = 'usage') {
   const chapters = by === 'section';
   const buckets = new Map();
   for (const entry of entries) {
-    const key = chapters ? entry.f.section : entry.usage;
+    const key = chapters ? entry.chapter : entry.usage || (entry.signal?.repeated ? 'repeated' : '');
     if (!buckets.has(key)) buckets.set(key, new Map());
     // Keep matching openings adjacent even if another paper came in between.
     const first = entry.signal?.ranges[0];
@@ -323,10 +399,10 @@ export function groupFrames(entries, by = 'usage') {
     if (!group.has(family)) group.set(family, []);
     group.get(family).push(entry);
   }
-  const order = chapters ? Object.keys(sections) : writingOrder;
+  const order = chapters ? Object.keys(sections) : [...writingOrder, 'repeated'];
   return [...order, ''].filter((key) => buckets.has(key)).map((key) => ({
     key,
-    name: chapters ? sections[key] || '섹션 미지정' : moves[key]?.ko || '쓰임 미지정',
+    name: chapters ? sections[key] || '섹션 미지정' : moves[key]?.ko || (key === 'repeated' ? '여러 논문에서 반복된 표현' : '기타 문장'),
     subtitle: chapters ? sectionNames[key] : moves[key]?.en,
     items: [...buckets.get(key).values()].flat(),
   }));

@@ -17,6 +17,7 @@ import {
   groupFrames,
   sectionQuery,
   phraseSignal,
+  suggestedSection,
   makeSlot,
 } from './frames.js';
 
@@ -28,6 +29,7 @@ function Ref({ url, children }) {
   );
 }
 function Choices({ f, change, showRole = true, showSection = true }) {
+  const chapter = showSection && !f.section && suggestedSection(f);
   const guessed = showRole && !f.role && phraseSignal(f)?.role;
   return (
     <>
@@ -37,7 +39,7 @@ function Choices({ f, change, showRole = true, showSection = true }) {
           value={f.section}
           onChange={(e) => change({ section: e.target.value })}
         >
-          <option value="">섹션 선택</option>
+          <option value="">{chapter ? sections[chapter] + ' · 추정' : '섹션'}</option>
           {Object.entries(sections).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       )}
@@ -47,7 +49,7 @@ function Choices({ f, change, showRole = true, showSection = true }) {
           value={f.role}
           onChange={(e) => change({ role: e.target.value })}
         >
-          <option value="">{guessed ? moves[guessed].ko + ' · 자동' : '쓰임 선택'}</option>
+          <option value="">{guessed ? moves[guessed].ko + ' · 자동' : '쓰임'}</option>
           {Object.entries(moves).map(([k, m]) => <option key={k} value={k}>{m.ko}</option>)}
         </select>
       )}
@@ -55,7 +57,7 @@ function Choices({ f, change, showRole = true, showSection = true }) {
   );
 }
 
-function Example({ model: m, apply, lang = 'both' }) {
+function Example({ model: m, lang = 'both' }) {
   return (
     <aside className="rd-sample">
       <div className="fr-top">
@@ -78,11 +80,6 @@ function Example({ model: m, apply, lang = 'both' }) {
         {lang !== 'en' && <span lang="ko">{m.example[1]}</span>}
       </p>
       {m.source && <Ref url={m.source}>예문의 근거</Ref>}
-      {apply && (
-        <button type="button" onClick={() => apply(m)}>
-          이 틀로 써 보기
-        </button>
-      )}
     </aside>
   );
 }
@@ -157,7 +154,7 @@ function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
       {field(
         'quote',
         '원문 문장',
-        lang === 'en' ? 'Paste a sentence worth borrowing' : '내 글에도 쓰고 싶은 문장을 붙여 넣기',
+        lang === 'en' ? 'Paste a sentence or paragraph' : '원문 한 문장이나 문단을 붙여넣기',
       )}
       {active && (
         <>
@@ -337,7 +334,7 @@ function CollectedSentence({ entry, by, save, showEntry, hidden }) {
   );
 }
 
-export function FrameBank({ records, save, error, showEntry, openCurrent, useExample, lang }) {
+export function FrameBank({ records, save, error, showEntry, openCurrent, lang }) {
   const [by, setBy] = useState('usage');
   const [q, setQ] = useState('');
   const [hide, setHide] = useState(false);
@@ -395,7 +392,7 @@ export function FrameBank({ records, save, error, showEntry, openCurrent, useExa
         </>
       ) : (
         <div className="fr-empty">
-          <p>여러 논문에서 담은 원문을 쓰임별이나 섹션별로 나란히 볼 수 있어요.</p>
+          <p>논문을 읽다가 서재의 빈 곳에 문단을 붙여넣으면 문장별로 모여요.</p>
           <button type="button" onClick={openCurrent}>이 논문에서 첫 문장 담기</button>
         </div>
       )}
@@ -405,8 +402,8 @@ export function FrameBank({ records, save, error, showEntry, openCurrent, useExa
             <option value="">쓰임별 예시</option>
             {Object.entries(moves).map(([k, m]) => <option key={k} value={k}>{m.ko}</option>)}
           </select>
-          {example && <Example lang={lang} model={sampleFor(example)} apply={useExample} />}
-          {any && <p>쓰임은 원문에서 추정해요. 직접 선택한 쓰임이 우선해요.</p>}
+          {example && <Example lang={lang} model={sampleFor(example)} />}
+          {any && <p>본문만 보고 짐작한 섹션에는 ‘추정’이 붙어요. 직접 고른 섹션과 쓰임이 우선해요.</p>}
           <Ref url={guidance.principles}>표현 고르기</Ref>
           <Ref url={guidance.korean}>한국인 대학원생의 표현 사용</Ref>
           <Ref url={guidance.engineering}>공학논문작성법</Ref>

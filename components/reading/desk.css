@@ -394,6 +394,15 @@ body:has(.woosu dialog[open]) {
   border: 0;
   z-index: 10;
 }
+.rd-pasted:empty { display: none; }
+.woosu .rd-pasted .notice button {
+  padding: 0;
+  margin-left: 16px;
+  color: white;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 @media print {
   @page {
     size: A4;
@@ -751,6 +760,10 @@ body:has(.woosu dialog[open]) {
   border-radius: 3px;
   visibility: hidden;
   pointer-events: none;
+}
+.rd-icon[data-hint]::after { content: attr(data-hint); }
+@container page (max-width: 375px) {
+  .rd-icon[data-hint]::after { content: '문장 또는 문단 붙여넣기'; }
 }
 .rd-icon:focus-visible::after { visibility: visible; }
 @media (hover: hover) {
