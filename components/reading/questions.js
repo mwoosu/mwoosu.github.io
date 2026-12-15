@@ -56,6 +56,18 @@ export function skimFlags(value) {
   return opening + outline + outline + end + end;
 }
 
+// These are optional writing cues, separate from the cited questions and saved answers.
+const questionStems = {
+  g1: ['This problem matters because…', '이 문제가 중요한 이유는 …'],
+  g2: ['The authors’ key idea is…', '저자의 핵심 아이디어는 …'],
+  g3: ['To test their approach, the authors…', '저자는 이 해법을 검증하기 위해 …'],
+  g4: ['I’d take a closer look at…', '내가 좀 더 따져 보고 싶은 건 …'],
+  g5: ['What’s new here is…', '기존 연구와 가장 다른 점은 …'],
+  g6: ['If I were to build on this work, I’d…', '이 연구를 이어 간다면 …'],
+  g7: ['I still wonder…', '아직 궁금한 건 …'],
+  g8: ['What I want to remember is…', '오래 기억하고 싶은 건 …'],
+};
+
 // Each of Griswold's original questions appears once, under the decision it helps with.
 export const core = [
   {
@@ -63,14 +75,8 @@ export const core = [
     label: '문제와 해법',
     englishLabel: 'Problem and approach',
     where: ['Introduction · Methods', '서론 · 관련 연구 · 방법'],
-    hint: [
-      'How would I start? If I am stuck, find one thing the authors changed from earlier work.',
-      '나라면 어떻게 풀까? 막막하면 기존 방법과 달라진 점 하나부터 찾는다.',
-    ],
-    stem: [
-      'The authors chose … over … because …',
-      '저자가 … 대신 …을 택한 이유는 …',
-    ],
+    hint: ['How would I approach this problem?', '나라면 이 문제를 어떻게 풀까?'],
+    stem: ['I’d start by…', '나라면 먼저 …'],
     text: ['What problem did the authors tackle, and how?', '저자들은 어떤 문제를 어떻게 풀었나?'],
     ids: [1, 2, 5],
   },
@@ -79,14 +85,8 @@ export const core = [
     label: '근거와 한계',
     englishLabel: 'Evidence and limits',
     where: ['Proof · Results', '증명 · 실험 결과'],
-    hint: [
-      'Match one claim to its evidence. Would it hold under a different assumption or comparison?',
-      '주장 하나를 근거와 대조한다. 가정이나 비교 기준을 바꿔도 같은 결론이 나올까?',
-    ],
-    stem: [
-      'The evidence on p. … supports … under …, but leaves … open.',
-      '…쪽에서 확인한 건 …까지다. …인 경우는 아직 모른다.',
-    ],
+    hint: ['What assumptions does this conclusion rest on?', '이 결론에는 어떤 전제가 깔려 있을까?'],
+    stem: ['For this conclusion to hold, …', '이 결론이 성립하려면 …'],
     text: [
       'What does the evidence establish, and under what conditions?',
       '어떤 근거로 어디까지 믿을 수 있나?',
@@ -98,14 +98,8 @@ export const core = [
     label: '내 연구에 가져갈 것',
     englishLabel: 'What I can use',
     where: ['Discussion · Conclusion', '논의 · 결론'],
-    hint: [
-      'What is one choice I would borrow or avoid in my next study or paper?',
-      '내 연구나 글에 한 가지만 가져온다면? 피하고 싶은 실수여도 좋다.',
-    ],
-    stem: [
-      'Next time I …, I would … because …',
-      '다음에 …할 때는 …해 보겠다. 그 이유는 …',
-    ],
+    hint: ['Where does this connect with my own work?', '내 연구와 맞닿는 지점은 어디일까?'],
+    stem: ['In my own work, …', '내 연구에 비춰 보면 …'],
     text: ['What will I take from this paper into my own work?', '내 연구에 무엇을 가져갈까?'],
     ids: [7, 6, 8],
   },
@@ -160,6 +154,7 @@ export function buildQuestions() {
   core.forEach((group, i) => {
     const prompts = group.follow.map((q, j) => ({
       ...q,
+      stem: questionStems[q.key],
       label: depthLabels[group.ids[j] - 1],
       cite: 'Griswold ' + group.ids[j] + ' 원문',
     }));

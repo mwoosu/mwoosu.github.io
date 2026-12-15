@@ -78,6 +78,19 @@ test('Eight sourced questions share three optional writing spaces', () => {
     assert.ok(q.text.every(Boolean) && q.cite && q.url);
   }
 });
+test('An empty editor offers one opening for its own hint and one per source question', () => {
+  const groups = journalGroups(list);
+  const prompts = groups.flatMap((g) => [g, ...g.prompts]);
+  for (const language of [0, 1]) {
+    const starts = prompts.map((q) => q.stem[language]);
+    assert.equal(new Set(starts).size, 11);
+    for (const start of starts) assert.match(start, /^[^…]+…$/);
+  }
+  const transfer = groups.find((g) => g.key === 'transfer');
+  const openQuestion = transfer.prompts.find((q) => q.key === 'g7');
+  assert.deepEqual(openQuestion.stem, ['I still wonder…', '아직 궁금한 건 …']);
+  assert.deepEqual(writtenSections(blank, list), []);
+});
 test('Every paper uses the same questions and source numbers regardless of its catalog hints', () => {
   const seeded = {
     id: 'paper-1',

@@ -78,6 +78,7 @@ function Line({
   value,
   placeholder,
   starter,
+  describedBy,
   write,
   flush,
   remember,
@@ -112,6 +113,7 @@ function Line({
       ref={ref}
       rows={rows}
       aria-label={label}
+      aria-describedby={describedBy}
       value={value || ''}
       placeholder={writing && starter ? starter : placeholder}
       lang={english ? 'en' : undefined}
@@ -136,6 +138,9 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, toast, capture }) {
   const resume = resumeTarget(b);
   // Keep older fields mounted even while the reader clears and rewrites one.
   const [groups] = useState(() => journalGroups(list, b.answers));
+  // A question label already focuses its shared editor. Keep the cue local
+  // to that gesture, separate from the note, saved cursor and write queue.
+  const [prompt, setPrompt] = useState(null);
   const flags = skimFlags(b.skim);
   const english = lang === 'en';
   function remember(e) {
@@ -168,13 +173,20 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, toast, capture }) {
     el?.focus({ preventScroll: true });
     el?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }
-  function line(name, label, placeholder, answer = false, rows = 1, starter) {
+  function line(name, label, placeholder, answer = false, rows = 1, group) {
     const value = answer ? b.answers?.[name] : b[name];
+    const cue = prompt?.parent === name && !value ? prompt : null;
+    const starter = cue?.stem ?? group?.stem[english ? 0 : 1];
     const write = (text) => {
       const patch = answer ? { answers: { ...b.answers, [name]: text } } : { [name]: text };
       edit({ ...patch, focus: name });
     };
-    return <Line {...{ name, label, value, placeholder, starter, write, flush, remember, rows }} />;
+    return (
+      <Line
+        {...{ name, label, value, placeholder, starter, write, flush, remember, rows }}
+        describedBy={cue ? 'prompt-' + cue.key : undefined}
+      />
+    );
   }
   function item(row) {
     const { key, text, url, cite, number, hasAnswer, parent } = row;
@@ -183,7 +195,15 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, toast, capture }) {
       <section className="rd-question" key={key} data-prompt={key}>
         <div className="rd-heading">
           <h3>
-            <label htmlFor={'line-' + (hasAnswer ? key : parent)}>
+            <label
+              id={'prompt-' + key}
+              htmlFor={'line-' + (hasAnswer ? key : parent)}
+              onClick={(e) => {
+                if (hasAnswer || b.answers?.[parent]) return;
+                const inEnglish = english || e.target.lang === 'en';
+                setPrompt({ key, parent, stem: row.stem[inEnglish ? 0 : 1] });
+              }}
+            >
               <Pair text={text} lang={lang} />
             </label>
           </h3>
@@ -308,6 +328,8 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, toast, capture }) {
         <section
           className="rd-margin"
           aria-label={english ? 'Reading questions' : '읽으며 생각할 질문'}
+          onBlur={() => setPrompt(null)}
+          onChange={() => setPrompt(null)}
         >
           {groups.map((group) => (
             <section className="rd-part" key={group.key} aria-labelledby={'part-' + group.key}>
@@ -328,7 +350,7 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, toast, capture }) {
                 group.hint[english ? 0 : 1],
                 true,
                 2,
-                group.stem[english ? 0 : 1],
+                group,
               )}
             </section>
           ))}
