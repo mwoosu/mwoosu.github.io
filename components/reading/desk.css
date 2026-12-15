@@ -307,8 +307,23 @@ body:has(.woosu dialog[open]) {
   font-size: 0.96rem;
   cursor: pointer;
 }
-.woosu .toolList small {
-  padding: 0 10px;
+.woosu .toolList small { padding-inline: 10px; }
+.woosu .sheet .toolList label.rd-line {
+  display: flex;
+  margin: 0;
+  font-weight: 400;
+  font-size: .96rem;
+}
+.woosu .toolList .rd-line select {
+  appearance: none;
+  padding-inline: 11px 30px;
+  background: no-repeat right 10px center / 12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 5.5 4.5 5 4.5-5' stroke='%23555' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+}
+.woosu .toolList .rd-save-info button {
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #bbb;
 }
 .toolList hr {
   border: 0;
@@ -668,9 +683,6 @@ body:has(.woosu dialog[open]) {
   margin-bottom: 18px;
   border-bottom: 1px solid var(--line);
 }
-.rd-toolbar .rd-grab {
-  color: #262626;
-}
 .woosu .rd-toolbar {
   gap: 20px;
   flex-wrap: nowrap;
@@ -692,9 +704,6 @@ body:has(.woosu dialog[open]) {
 .rd-toolbar > :not(.rd-context) {
   flex: none;
 }
-.rd-toolbar .rd-sync {
-  margin-left: auto;
-}
 .rd-leaf :where(button, .fileBtn, a),
 .rd-popbar button {
   font:
@@ -714,20 +723,50 @@ body:has(.woosu dialog[open]) {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.rd-toolbar .rd-sync,
-.rd-popbar .rd-sync {
-  color: #777;
-  font-size: 0.8125rem;
+.woosu .rd-toolbar .rd-library { color: var(--ink); }
+.rd-controls {
+  display: flex;
+  margin-inline: auto -11px;
+  align-items: center;
 }
-.rd-toolbar .rd-error,
-.rd-popbar .rd-error {
+.woosu .rd-toolbar .rd-icon {
+  position: relative;
+  width: 40px;
+  height: 42px;
+  color: #555;
+}
+.woosu .rd-toolbar .rd-icon:is(:hover, :focus-visible) {
+  color: var(--ink);
+  text-decoration: none;
+}
+.rd-icon::after {
+  content: attr(aria-label);
+  position: absolute;
+  top: 100%;
+  right: 9px;
+  padding: 4px 9px;
+  font: 400 .8125rem/1.5 var(--sans);
+  color: #fff;
+  background: #292928;
+  border-radius: 3px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.rd-icon:focus-visible::after { visibility: visible; }
+@media (hover: hover) {
+  .rd-icon:hover::after { visibility: visible; transition: visibility 0s .4s; }
+}
+.rd-controls :is(.rd-float, .rd-return) { margin-right: 6px; }
+.woosu .rd-error {
   color: #962913;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.woosu .rd-toolbar .rd-library {
-  color: #111;
-}
-.rd-toolbar button svg {
-  width: 15px;
+.rd-controls :is(.rd-pending, .rd-error) { margin-right: 12px; }
+.woosu .rd-pending {
+  flex: none;
+  white-space: nowrap;
+  font-size: .8125rem;
 }
 
 .rd-paper.post-header { margin: 0 0 18px; }
@@ -879,8 +918,13 @@ body:has(.woosu dialog[open]) {
   justify-content: space-between;
   gap: 4px 14px;
 }
-.woosu .rd-finish button {
+.rd-end-actions {
+  display: flex;
+  align-items: baseline;
   margin-left: auto;
+  gap: 20px;
+}
+.woosu .rd-finish button {
   flex-shrink: 0;
   color: #272727;
   text-decoration: underline;
@@ -1578,17 +1622,11 @@ body:has(.woosu dialog[open]) {
   .woosu .rd-toolbar {
     gap: 0 9px;
   }
-  .woosu .rd-toolbar .rd-sync:not(.rd-error) {
-    font-size: 0.75rem;
-  }
-  .woosu .rd-toolbar:has(.rd-error) {
-    flex-wrap: wrap;
-  }
+  .rd-controls :is(.rd-error, .rd-pending) { margin-right: 7px; }
+  .rd-controls :is(.rd-return, .rd-float) { margin-right: 0; }
 }
-@container page (max-width:350px) {
-  .woosu .rd-toolbar {
-    flex-wrap: wrap;
-  }
+@container page (max-width:315px) {
+  .woosu .rd-toolbar { flex-wrap: wrap; }
 }
 @container page (max-width:440px) {
   .fr-meta select {

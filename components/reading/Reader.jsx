@@ -12,7 +12,8 @@ const icons = {
   check: 'M5 12l4 4 10-10',
   mark: 'M6 3h12v18l-6-4-6 4z',
   pdf: 'M5 2h9l5 5v15H5zM14 2v6h5M8 13h8m-8 4h6',
-  more: 'M5 12h.2M12 12h.2M19 12h.2',
+  quote: 'M3 6h7v5c0 4-2 6.3-5.5 7.5l-1-2.2C5.6 15.2 6.4 14 6.5 12H3zM14 6h7v5c0 4-2 6.3-5.5 7.5l-1-2.2c2.1-1.1 2.9-2.3 3-4.3H14z',
+  controls: 'M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',
 };
 function Icon({ name, size = 16 }) {
   return (
@@ -25,12 +26,22 @@ function Icon({ name, size = 16 }) {
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth={name === 'more' ? 3.5 : 1.7}
+      strokeWidth="1.7"
     >
       <path d={icons[name]} />
     </svg>
   );
 }
+// Ordinary saves should not interrupt the reader or trigger live announcements.
+function SaveProgress() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+  return slow ? <small className="rd-pending" role="status">저장 중</small> : null;
+}
+
 function Out({ href, children, ...props }) {
   return (
     <a {...props} href={href} target="_blank" rel="noopener noreferrer">
@@ -133,7 +144,7 @@ function Line({
   );
 }
 
-function ReadingSheet({ b, edit, lang, list, flush, cursorRef, toast, capture }) {
+function ReadingSheet({ b, edit, lang, list, flush, cursorRef, toast, capture, review }) {
   const sheet = useRef(null);
   const resume = resumeTarget(b);
   // Keep older fields mounted even while the reader clears and rewrites one.
@@ -381,15 +392,22 @@ function ReadingSheet({ b, edit, lang, list, flush, cursorRef, toast, capture })
             ? 'How much of my original question can I now answer in my own words?'
             : '처음 던진 질문에 내 말로 어디까지 답할 수 있을까?'}
         </span>
-        <button
-          type="button"
-          aria-pressed={b.done}
-          title={b.done ? (english ? 'Mark as unread' : '읽음 표시 해제') : undefined}
-          onClick={() => edit({ done: !b.done })}
-        >
-          {b.done && <Icon name="check" size={14} />}
-          {b.done ? (english ? 'Read' : '읽음') : (english ? 'Mark as read' : '읽음으로 표시')}
-        </button>
+        <div className="rd-end-actions">
+          {review && (
+            <button type="button" onClick={review} aria-haspopup="dialog">
+              {english ? 'Review notes' : '노트 보기'}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-pressed={b.done}
+            title={b.done ? (english ? 'Mark as unread' : '읽음 표시 해제') : undefined}
+            onClick={() => edit({ done: !b.done })}
+          >
+            {b.done && <Icon name="check" size={14} />}
+            {b.done ? (english ? 'Read' : '읽음') : (english ? 'Mark as read' : '읽음으로 표시')}
+          </button>
+        </div>
       </footer>
     </div>
   );
@@ -428,8 +446,9 @@ export default function Reader({
   open,
   flush,
   save,
-  status,
+  pending,
   warn,
+  hasNotes,
   pdf,
   paperLink,
   positionKey,
@@ -592,15 +611,11 @@ export default function Reader({
   }));
   const name = x?.title === b.title ? x.short : b.title;
   const back = 'https://woosu.dev';
-  const sync = (
-    <button
-      onClick={save}
-      className={'rd-sync' + (warn ? ' rd-error' : '')}
-      title="자동 저장 · Git 커밋 없음"
-    >
-      <span role="status">{status}</span>
+  const sync = warn ? (
+    <button className="rd-error" onClick={save} aria-label="저장 실패, 다시 저장">
+      다시 저장
     </button>
-  );
+  ) : pending ? <SaveProgress /> : null;
   const paper = (
     <header className="rd-paper post-header">
       <div className="rd-meta">
@@ -617,7 +632,10 @@ export default function Reader({
     </header>
   );
   const writerPane = (
-    <ReadingSheet {...{ b, list, edit, lang, flush, cursorRef, toast, capture }} />
+    <ReadingSheet
+      {...{ b, list, edit, lang, flush, cursorRef, toast, capture }}
+      review={hasNotes && !side ? () => modal('pdf') : undefined}
+    />
   );
   const floatLabel = side ? '창 합치기' : '분할 닫기';
   const action = (
@@ -632,11 +650,11 @@ export default function Reader({
   );
   const onlyPDF = pair && !side;
   const toolbar = (
-    <div className="rd-toolbar">
-      <button className="rd-library" onClick={() => modal('library')} title={name}>
+    <div className="rd-toolbar" role="group" aria-label="논문 읽기">
+      <button className="rd-library" aria-haspopup="dialog" onClick={() => modal('library')} title={name}>
         서재
       </button>
-      <button onClick={() => modal('frames')}>문장집</button>
+      <button aria-haspopup="dialog" onClick={() => modal('frames')}>문장집</button>
       {pastTitle && (
         <button
           className="rd-context"
@@ -646,29 +664,31 @@ export default function Reader({
           {name}
         </button>
       )}
-      {sync}
-      {inline ? (
-        action
-      ) : (
+      <div className="rd-controls">
+        {sync}
+        {inline ? action : capture ? (
+          <button className="rd-return" onClick={returnToNotes} title="읽던 곳으로 (Esc)">
+            읽던 곳으로
+          </button>
+        ) : (
+          <button
+            className="rd-icon"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={capturePhrase}
+            aria-label="원문 문장 적기"
+          >
+            <Icon name="quote" size={19} />
+          </button>
+        )}
         <button
-          className="rd-grab"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={capture ? returnToNotes : capturePhrase}
-          title={capture ? '원래 위치로 돌아가기 (Esc)' : '복사한 문장을 붙여 넣을 자리로 이동'}
+          className="rd-icon"
+          onClick={() => modal('tools')}
+          aria-label="노트 도구"
+          aria-haspopup="dialog"
         >
-          {capture ? '읽던 곳으로' : '문장 담기'}
+          <Icon name="controls" size={19} />
         </button>
-      )}
-      <button
-        onClick={() => modal('pdf')}
-        title="모아보기 및 피드백 PDF"
-        aria-label="모아보기 및 피드백 PDF"
-      >
-        모아보기
-      </button>
-      <button onClick={() => modal('tools')} title="더보기" aria-label="더보기">
-        <Icon name="more" size={17} />
-      </button>
+      </div>
     </div>
   );
   return (

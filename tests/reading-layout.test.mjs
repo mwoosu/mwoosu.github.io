@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
-import { buildQuestions } from '../components/reading/questions.js';
+import { buildQuestions, writtenSections } from '../components/reading/questions.js';
 import { newFrame } from '../components/reading/frames.js';
 
 test('Reading always starts with the guide and ends after the last excerpt', async (t) => {
@@ -35,10 +35,19 @@ test('Reading always starts with the guide and ends after the last excerpt', asy
       { ...newFrame('b'), quote: 'Another passage.', mine: 'My own example.' },
     ],
   };
+  const failed = renderToStaticMarkup(
+    createElement(Reader, { b: { title: 'A paper', answers: {} }, lang: 'both', list, warn: true }),
+  );
+  assert.match(failed, /aria-label="저장 실패, 다시 저장"/);
   for (const entry of [{}, { note: 'One line.' }, saved, { ...saved, done: true }]) {
     for (const lang of ['both', 'ko', 'en']) {
       const b = { title: 'A paper', done: false, answers: {}, ...entry };
-      const html = renderToStaticMarkup(createElement(Reader, { b, lang, list }));
+      const hasNotes = writtenSections(b, list).length > 0;
+      const html = renderToStaticMarkup(createElement(Reader, { b, lang, list, hasNotes }));
+      const toolbar = html.slice(html.indexOf('class="rd-toolbar"'), html.indexOf('class="rd-paper'));
+      assert.match(toolbar, /aria-label="원문 문장 적기"/);
+      assert.match(toolbar, /aria-label="노트 도구"/);
+      assert.doesNotMatch(toolbar, /저장됨|모아보기|문장 담기|더보기|노트 보기|다시 저장/);
       const markers = [
         'id="reading-guide"',
         'id="line-note"',
@@ -58,6 +67,7 @@ test('Reading always starts with the guide and ends after the last excerpt', asy
       }
       assert.ok(html.lastIndexOf('</textarea>') < previous);
       assert.ok(html.slice(previous).includes('aria-pressed="' + b.done + '"'));
+      assert.equal(/노트 보기|Review notes/.test(html.slice(previous)), hasNotes);
       if (b.frames) assert.match(html, /My own example\./);
     }
   }
