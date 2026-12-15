@@ -1,4 +1,4 @@
-import { frameSections, framesOf, hasText } from './frames.js';
+import { frameName, frameSections, framesOf, hasText } from './frames.js';
 import { common, sources } from './references.js';
 
 // Keshav (2016), §2.1. The five Cs guide a decision, not five more assignments.
@@ -64,12 +64,12 @@ export const core = [
     englishLabel: 'Problem and approach',
     where: ['Introduction · Methods', '서론 · 관련 연구 · 방법'],
     hint: [
-      'Imagine how you would solve the problem. Where do the authors take a different path?',
-      '저자의 해법을 잠깐 가리고, 나라면 어떻게 풀지 떠올린 뒤 차이를 찾는다.',
+      'How would I start? If I am stuck, find one thing the authors changed from earlier work.',
+      '나라면 어떻게 풀까? 막막하면 기존 방법과 달라진 점 하나부터 찾는다.',
     ],
     stem: [
-      'Earlier approaches struggled with …, so the authors changed … to make … possible.',
-      '기존 방법은 …에서 막혔다. 저자는 …을 바꿔 …을 가능하게 했다.',
+      'The authors chose … over … because …',
+      '저자가 … 대신 …을 택한 이유는 …',
     ],
     text: ['What problem did the authors tackle, and how?', '저자들은 어떤 문제를 어떻게 풀었나?'],
     ids: [1, 2, 5],
@@ -80,12 +80,12 @@ export const core = [
     englishLabel: 'Evidence and limits',
     where: ['Proof · Results', '증명 · 실험 결과'],
     hint: [
-      'Find the decisive result or proof. Would the claim survive a different assumption or comparison?',
-      '결론을 뒷받침하는 대목을 찾는다. 가정이나 비교 기준 하나를 바꿔도 결론이 같을까?',
+      'Match one claim to its evidence. Would it hold under a different assumption or comparison?',
+      '주장 하나를 근거와 대조한다. 가정이나 비교 기준을 바꿔도 같은 결론이 나올까?',
     ],
     stem: [
       'The evidence on p. … supports … under …, but leaves … open.',
-      '… 조건에서 …이 확인됐다(…쪽). …인 경우에도 그럴지는 모른다.',
+      '…쪽에서 확인한 건 …까지다. …인 경우는 아직 모른다.',
     ],
     text: [
       'What does the evidence establish, and under what conditions?',
@@ -99,12 +99,12 @@ export const core = [
     englishLabel: 'What I can use',
     where: ['Discussion · Conclusion', '논의 · 결론'],
     hint: [
-      'Choose one idea, comparison or writing technique. How could you try it on a small scale?',
-      '아이디어, 비교 방법, 글쓰기 중 하나를 골라 내 연구에서 작게 시험할 방법을 찾는다.',
+      'What is one choice I would borrow or avoid in my next study or paper?',
+      '내 연구나 글에 한 가지만 가져온다면? 피하고 싶은 실수여도 좋다.',
     ],
     stem: [
-      'In my own work, I could change … and check whether …',
-      '내 연구의 …에 …을 써 본다. 효과는 …로 판단한다.',
+      'Next time I …, I would … because …',
+      '다음에 …할 때는 …해 보겠다. 그 이유는 …',
     ],
     text: ['What will I take from this paper into my own work?', '내 연구에 무엇을 가져갈까?'],
     ids: [7, 6, 8],
@@ -230,18 +230,30 @@ export function takeaway(b) {
   return b.answers?.transfer?.trim() || b.answers?.g8?.trim() || '';
 }
 
+// Resolve the saved field against the current text. A cleared answer or
+// removed excerpt must not leave a shortcut to an empty or missing editor.
+export function resumeTarget(b) {
+  const key = b.focus;
+  if (!key || key === 'note') return null;
+  const text = key === 'excerpts' ? b.excerpts : b.answers?.[key];
+  if (text?.trim()) return { name: key, text };
+  if (key !== 'draft' && !key.startsWith('frame.')) return null;
+  const frames = framesOf(b);
+  const name = key === 'draft' ? frameName(frames[0].id, 'mine') : key;
+  for (const f of frames) {
+    for (const field of ['quote', 'mine', 'pattern', 'cue', 'reuse']) {
+      if (frameName(f.id, field) === name && f[field].trim()) return { name, text: f[field] };
+    }
+  }
+  return null;
+}
+
 export function readingPreview(b) {
   const texts = [
     !b.done && b.bookmark,
     takeaway(b),
     b.bookmark,
-    b.answers?.[b.focus],
-    b.focus === 'excerpts' && b.excerpts,
-    ...framesOf(b).flatMap((f) =>
-      ['quote', 'mine', 'pattern', 'cue', 'reuse']
-        .filter((k) => 'frame.' + f.id + '.' + k === b.focus)
-        .map((k) => f[k]),
-    ),
+    resumeTarget(b)?.text,
     b.note,
     ...Object.values(b.answers || {}),
     b.excerpts,
@@ -280,7 +292,7 @@ export function feedbackRequest(b) {
     if (b.note?.trim() || written.some((key) => !['transfer', 'g6', 'g7', 'g8'].includes(key))) {
       requests.push('저자의 주장과 내 해석을 구분해 주세요. 메모에서 주장과 근거가 잘 이어지는지, 어디까지 믿을 수 있는지 짚어 주세요.');
     }
-    requests.push('내 연구에 적용할 때 결론을 바꿀 만한 조건 하나와, 그걸 가장 간단히 확인할 방법을 제안해 주세요. 메모에 없는 사실은 추측하지 마세요.');
+    requests.push('내 질문에 어디까지 답할 수 있는지 짚어 주세요. 결론을 바꿀 만한 조건이 있다면 하나만 골라 어떻게 확인할지 제안해 주세요. 메모에 없는 사실은 추측하지 마세요.');
   }
   if (frames.some((f) => f.quote.trim()) || b.excerpts?.trim()) {
     requests.push(

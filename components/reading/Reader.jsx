@@ -3,9 +3,9 @@ import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef, useStat
 import { createPortal } from 'react-dom';
 import Paper from './Paper.jsx';
 import { FrameEditor } from './Frames.jsx';
-import { appendFrame, captureTarget, frameName, framesOf } from './frames.js';
+import { appendFrame, captureTarget, frameName } from './frames.js';
 import { SiteHeader } from '../SiteHeader';
-import { checkedAt, fiveCs, hasReading, journalGroups, skim, skimFlags } from './questions.js';
+import { checkedAt, fiveCs, journalGroups, resumeTarget, skim, skimFlags } from './questions.js';
 import { sources } from './references.js';
 
 const icons = {
@@ -103,7 +103,7 @@ function Line({
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [value]);
+  }, [value, placeholder, starter, writing]);
   return (
     <textarea
       id={'line-' + name}
@@ -131,11 +131,9 @@ function Line({
   );
 }
 
-function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, capture }) {
+function ReadingSheet({ b, edit, lang, list, flush, cursor, toast, capture }) {
   const sheet = useRef(null);
-  const initial = useRef(
-    cursor.current?.name || (b.focus === 'draft' ? frameName(framesOf(b)[0].id, 'mine') : b.focus),
-  );
+  const resume = resumeTarget(b);
   // Keep older fields mounted even while the reader clears and rewrites one.
   const [groups] = useState(() => journalGroups(list, b.answers));
   const flags = skimFlags(b.skim);
@@ -144,18 +142,20 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
     const el = e.currentTarget;
     cursor.current = { name: el.dataset.field, start: el.selectionStart, end: el.selectionEnd };
   }
-  // Restore a writing position only on opening a paper or moving to the floating
-  // window. Updates to the note or to the PDF must never reset the scroll.
-  useEffect(() => {
-    const name = initial.current;
-    const el = Array.from(sheet.current.querySelectorAll('textarea')).find(
-      (t) => t.dataset.field === name,
-    );
-    if (!el || (b.bookmark?.trim() && !cursor.current)) return;
-    const w = el.ownerDocument.defaultView;
+  // A saved edit is a place to return to, not a signal to skip the first pass.
+  // Only a live cursor follows the reader between the main and floating windows.
+  useLayoutEffect(() => {
+    const doc = sheet.current.ownerDocument;
+    const w = doc.defaultView;
+    const pos = cursor.current;
+    if (!pos) {
+      w.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    const el = doc.getElementById('line-' + pos.name);
+    if (!el) return;
     const frame = w.requestAnimationFrame(() => {
-      const pos = cursor.current;
-      if (pos?.name === name) el.setSelectionRange(pos.start, pos.end);
+      el.setSelectionRange(pos.start, pos.end);
       const rect = el.getBoundingClientRect();
       if (rect.top < 48 || rect.top > w.innerHeight - 64) {
         el.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -163,6 +163,11 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
     });
     return () => w.cancelAnimationFrame(frame);
   }, []);
+  function resumeWriting() {
+    const el = sheet.current.ownerDocument.getElementById('line-' + resume.name);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
   function line(name, label, placeholder, answer = false, rows = 1, starter) {
     const value = answer ? b.answers?.[name] : b[name];
     const write = (text) => {
@@ -242,10 +247,10 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
           </table>
         </div>
       </div>
-      <p className="rd-stop">
+      <p className="rd-purpose">
         {english
-          ? 'If this paper cannot inform your decision, stop here. Otherwise, trace one relevant claim back to its evidence.'
-          : '내 연구와 닿는 주장 하나를 골라 근거까지 따라간다. 그런 주장이 없다면 여기서 멈춘다.'}
+          ? 'If I could learn just one thing from this paper, what would it be? Start where the answer is most likely to be.'
+          : '이 논문에서 한 가지만 알아낸다면 무엇일까? 답이 있을 법한 대목부터 읽는다.'}
       </p>
     </section>
   );
@@ -261,19 +266,23 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
         }
       }}
     >
-      {!returning && guide}
+      {guide}
       <div className="rd-spread">
         <section className="rd-open-note" aria-labelledby="note-heading">
           <div className="rd-part-heading">
             <h2 id="note-heading">
               <label htmlFor="line-note">{english ? 'Reading notes' : '읽으며 든 생각'}</label>
             </h2>
-            {returning && <a href="#reading-guide">{english ? 'First pass' : '처음 훑기'}</a>}
+            {resume && (
+              <button type="button" onClick={resumeWriting}>
+                {english ? 'Resume writing' : '마지막 메모로'}
+              </button>
+            )}
           </div>
           {line(
             'note',
             english ? 'Reading notes' : '읽으며 든 생각',
-            english ? 'What do I need to find out for my own work?' : '지금 내 연구에서 이 논문으로 확인하고 싶은 건…',
+            english ? 'A question, a surprising connection, or a point that made me pause…' : '궁금한 점, 뜻밖의 연결, 읽다가 멈춘 대목…',
             false,
             2,
           )}
@@ -323,17 +332,6 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
               )}
             </section>
           ))}
-          <div className="rd-finish">
-            <span>
-              {english
-                ? 'Stop when more detail would no longer change your next move.'
-                : '더 읽어도 다음에 할 일이 달라지지 않으면 여기서 마친다.'}
-            </span>
-            <button type="button" aria-pressed={b.done} onClick={() => edit({ done: !b.done })}>
-              {b.done && <Icon name="check" size={14} />}
-              {b.done ? (english ? 'Read' : '읽음') : (english ? 'Mark as read' : '읽음으로 표시')}
-            </button>
-          </div>
         </section>
         <section
           className="rd-part rd-language"
@@ -344,7 +342,7 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
           </h2>
           {line(
             'excerpts',
-            '원문 메모',
+            english ? 'Excerpts' : '원문 메모',
             english ? 'A passage and its page number' : '나중에 다시 볼 대목과 쪽수',
             false,
             2,
@@ -355,7 +353,22 @@ function ReadingSheet({ b, edit, lang, list, flush, cursor, returning, toast, ca
           />
         </section>
       </div>
-      {returning && guide}
+      <footer className="rd-finish">
+        <span>
+          {english
+            ? 'How much of my original question can I now answer in my own words?'
+            : '처음 던진 질문에 내 말로 어디까지 답할 수 있을까?'}
+        </span>
+        <button
+          type="button"
+          aria-pressed={b.done}
+          title={b.done ? (english ? 'Mark as unread' : '읽음 표시 해제') : undefined}
+          onClick={() => edit({ done: !b.done })}
+        >
+          {b.done && <Icon name="check" size={14} />}
+          {b.done ? (english ? 'Read' : '읽음') : (english ? 'Mark as read' : '읽음으로 표시')}
+        </button>
+      </footer>
     </div>
   );
 }
@@ -404,8 +417,6 @@ export default function Reader({
   target,
   toolsRef,
 }) {
-  // Stable for this session. Writing the first line must never move the page.
-  const [returning] = useState(() => hasReading(b));
   const [side, setSide] = useState(null);
   const [viewer, setViewer] = useState('');
   const [inline, setInline] = useState(false);
@@ -589,7 +600,7 @@ export default function Reader({
     </header>
   );
   const writerPane = (
-    <ReadingSheet {...{ b, list, edit, lang, flush, cursor, toast, returning, capture }} />
+    <ReadingSheet {...{ b, list, edit, lang, flush, cursor, toast, capture }} />
   );
   const floatLabel = side ? '창 합치기' : '분할 닫기';
   const action = (

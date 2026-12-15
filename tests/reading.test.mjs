@@ -5,6 +5,7 @@ import {
   journalGroups,
   hasReading,
   readingPreview,
+  resumeTarget,
   blogDraft,
   buildQuestions,
   checkedAt,
@@ -314,7 +315,7 @@ test('Entries are validated and examples do not enter the notebook by default', 
   assert.deepEqual(frameSections(blank), []);
 });
 
-test('A checklist is not a writing assignment. Returning opens with the readerâ€™s own words.', () => {
+test('Checklist marks and written notes remain independent in the library preview', () => {
   assert.equal(hasReading({ ...blank, skim: '11111' }), false);
   const b = { ...blank, note: 'A claim', answers: { g7: '  Why\n does this work? ' }, focus: 'g7' };
   assert.equal(hasReading(b), true);
@@ -323,6 +324,21 @@ test('A checklist is not a writing assignment. Returning opens with the readerâ€
   assert.equal(hasReading({ ...blank, phrase: 'In contrast to [ ]' }), true);
   assert.equal(readingPreview({ ...blank, phrase: 'In contrast to [ ]' }), 'In contrast to [ ]');
   assert.equal(readingPreview({ ...blank, focus: 'note' }), '');
+});
+
+test('Resume points only to a populated field below the opening memo', () => {
+  assert.equal(resumeTarget({ ...blank, focus: 'note', note: 'Hello' }), null);
+  assert.equal(resumeTarget({ ...blank, focus: 'g4', answers: { g4: ' ' } }), null);
+  for (const name of ['g4', 'transfer', 'evidence']) {
+    const b = { ...blank, focus: name, answers: { [name]: 'My observation' } };
+    assert.deepEqual(resumeTarget(b), { name, text: 'My observation' });
+  }
+  assert.equal(resumeTarget({ focus: 'excerpts', excerpts: 'p. 1' }).name, 'excerpts');
+  const focus = 'frame.saved.quote';
+  const frames = [{ ...newFrame('saved'), quote: 'We compare two methods.' }];
+  assert.equal(resumeTarget({ frames, focus }).name, focus);
+  assert.equal(resumeTarget({ frames: [], focus }), null);
+  assert.equal(resumeTarget({ focus: 'draft', draft: 'Old draft' }).name, 'frame.first.mine');
 });
 
 test('A paste jump reuses an empty slot or offers an unsaved draft without changing older quotes', () => {

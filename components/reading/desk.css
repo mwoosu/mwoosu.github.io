@@ -794,9 +794,6 @@ body:has(.woosu dialog[open]) {
   color: #404040;
   font-size: 0.875rem;
 }
-.rd-skim:last-child {
-  margin-top: 44px;
-}
 .rd-skim-head,
 .rd-part-heading,
 .rd-heading,
@@ -827,17 +824,19 @@ body:has(.woosu dialog[open]) {
 .rd-where {
   text-align: right;
 }
-.woosu .rd-stop,
+.woosu .rd-purpose,
 .rd-finish {
   font: 400 0.9rem/1.65 Arial, sans-serif;
   color: #444;
   text-wrap: pretty;
 }
-.woosu .rd-stop {
+.woosu .rd-purpose {
   margin-top: 12px;
 }
 .rd-finish {
-  margin-top: 12px;
+  margin-top: 24px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -845,6 +844,8 @@ body:has(.woosu dialog[open]) {
   gap: 4px 14px;
 }
 .woosu .rd-finish button {
+  margin-left: auto;
+  flex-shrink: 0;
   color: #272727;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -853,11 +854,10 @@ body:has(.woosu dialog[open]) {
 .woosu .rd-finish button[aria-pressed='true'] {
   text-decoration: none;
 }
-.rd-open-note .rd-part-heading a {
-  font-family: Arial, sans-serif;
+.rd-open-note .rd-part-heading button {
+  min-height: auto;
 }
-.rd-skim-head a,
-.rd-part-heading a {
+.rd-skim-head a {
   font: 400 0.875rem/1.6 var(--serif);
   min-height: auto;
 }
@@ -1116,7 +1116,7 @@ body:has(.woosu dialog[open]) {
   color: #555;
 }
 /* Leave room below the paste target for a long sentence on a tall monitor. */
-.rd-writing[data-capturing] .rd-language:last-child {
+.rd-writing[data-capturing] {
   padding-bottom: max(0px, calc(48dvh - 7rem));
 }
 .rd-language h2 {
