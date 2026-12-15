@@ -60,13 +60,14 @@ test('A single paste is one patch, reuses empty targets, and skips duplicates on
 });
 
 test('Only a pristine copy of the old practice demo is suppressed', () => {
-  const demo = {...newFrame('try'), role:'purpose',pattern:moves.purpose.form,cue:moves.purpose.ko};
+  const pattern = 'In order to [verb + object], we [verb + object].';
+  const demo = {...newFrame('try'), role:'purpose',pattern,cue:moves.purpose.ko};
   const b={frames:[demo]};
   assert.deepEqual(frameSections(b),[]);
   assert.equal(feedbackRequest(b),'');
   assert.equal(findFrames([{id:'p',body:b}]).length,0);
   assert.equal(framesOf(b)[0].pattern,'');
-  assert.equal(b.frames[0].pattern, moves.purpose.form);
+  assert.equal(b.frames[0].pattern, pattern);
   for (const change of [{mine:'My own work.'},{quote:'An original.'},{page:'2'},{cue:'Edited cue'},{before:'First attempt'},{reuse:'New'},{section:'intro'}]) {
     assert.equal(framesOf({frames:[{...demo,...change}]})[0].pattern,demo.pattern);
   }

@@ -119,7 +119,7 @@ test('Every paper uses the same questions and source numbers regardless of its c
   );
   assert.ok(expected.every((q) => q.key === 'g' + q.number && !q.steps && !q.specific));
   assert.deepEqual(buildQuestions(seeded), list);
-  assert.deepEqual(sampleFor('', seeded), sampleFor(''));
+  assert.deepEqual(findFrames([{ id: seeded.id, body: seeded }]), []);
   const notes = { step0: 'My old note', guide2: 'An earlier idea' };
   const legacy = journalGroups(buildQuestions(seeded), notes)
     .flatMap((g) => g.prompts)
@@ -241,7 +241,6 @@ test('Every previous answer keeps exactly one editable home and is exported once
 
 import {
   moves,
-  sampleFor,
   newFrame,
   framesOf,
   hasPractice,
@@ -333,14 +332,11 @@ test('Entries are validated and examples do not enter the notebook by default', 
   ]) {
     assert.equal(validFrames(bad), false);
   }
-  for (const key of Object.keys(moves)) {
-    const sample = sampleFor(key);
-    assert.ok(
-      sample.form.includes('[') &&
-        sample.tip &&
-        sample.example.length === 2 &&
-        sample.url.startsWith('https://www.phrasebank.manchester.ac.uk/'),
-    );
+  for (const role of Object.keys(moves)) {
+    const frame = { ...f, role };
+    assert.ok(validFrames([frame]));
+    assert.deepEqual(frameSections({ frames: [frame] }), []);
+    assert.deepEqual(findFrames([{ id: 'r', body: { frames: [frame] } }]), []);
   }
   assert.deepEqual(frameSections(blank), []);
 });
@@ -417,9 +413,15 @@ test('Mixed notes preserve practice and request the relevant feedback', () => {
   assert.equal(feedbackRequest(blank), '');
 });
 
-test('The original purpose phrase is retained in the template and practice example', () => {
-  const m = sampleFor('purpose');
-  for (const s of [m.excerpt, m.form, m.example[0]]) assert.match(s, /^In order to .+, we /);
+test('The original purpose phrase is retained without filling a practice template', () => {
+  for (const start of ['In order to', 'To']) {
+    const quote = start + ' train the model, we minimize the loss.';
+    const f = { ...newFrame(), quote };
+    const signal = phraseSignal(f);
+    assert.deepEqual(signal.ranges.map((part) => quote.slice(...part)), [start, 'we']);
+    assert.ok(signal.ko && signal.en);
+    assert.equal(hasPractice(f), false);
+  }
 });
 
 test('Quotes from different papers are neighbors by use or section without changing any note', () => {

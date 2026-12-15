@@ -1,10 +1,9 @@
 'use client';
 import React, { useRef, useState } from 'react';
+import { recallOrder, usageHint } from './phrases.js';
 import {
   moves,
   sections,
-  guidance,
-  sampleFor,
   editFrame,
   framesOf,
   hasText,
@@ -21,68 +20,31 @@ import {
   makeSlot,
 } from './frames.js';
 
-function Ref({ url, children }) {
-  return (
-    <a href={url} target="_blank" rel="noopener noreferrer">
-      {children}
-    </a>
-  );
-}
-function Choices({ f, change, showRole = true, showSection = true }) {
-  const chapter = showSection && !f.section && suggestedSection(f);
-  const guessed = showRole && !f.role && phraseSignal(f)?.role;
+function Choices({ f, change }) {
+  const chapter = !f.section && suggestedSection(f);
+  const guessed = !f.role && phraseSignal(f)?.role;
   return (
     <>
-      {showSection && (
-        <select
-          aria-label="원문 섹션"
-          value={f.section}
-          onChange={(e) => change({ section: e.target.value })}
-        >
-          <option value="">{chapter ? sections[chapter] + ' · 추정' : '섹션'}</option>
-          {Object.entries(sections).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-      )}
-      {showRole && (
-        <select
-          aria-label="문장의 쓰임"
-          value={f.role}
-          onChange={(e) => change({ role: e.target.value })}
-        >
-          <option value="">{guessed ? moves[guessed].ko + ' · 자동' : '쓰임'}</option>
-          {Object.entries(moves).map(([k, m]) => <option key={k} value={k}>{m.ko}</option>)}
-        </select>
-      )}
+      <select
+        aria-label="원문 섹션"
+        value={f.section}
+        onChange={(e) => change({ section: e.target.value })}
+      >
+        <option value="">{chapter ? sections[chapter] + ' · 추정' : '섹션'}</option>
+        {Object.entries(sections).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select>
+      <select
+        aria-label="문장의 쓰임"
+        value={f.role}
+        onChange={(e) => change({ role: e.target.value })}
+      >
+        <option value="">{guessed ? moves[guessed].ko + ' · 자동' : '쓰임'}</option>
+        {Object.entries(moves).map(([k, m]) => <option key={k} value={k}>{m.ko}</option>)}
+      </select>
     </>
   );
 }
 
-function Example({ model: m, lang = 'both' }) {
-  return (
-    <aside className="rd-sample">
-      <div className="fr-top">
-        <span>연습 예시 · {m.ko}</span>
-        <Ref url={m.url}>관련 표현 · Phrasebank</Ref>
-      </div>
-      {m.excerpt && (
-        <p className="fr-quote">
-          <Ref url={m.paperSource}>원문 일부 · Kool et al. (2019) §4</Ref>
-          <br />
-          <span lang="en">{m.excerpt}</span>
-        </p>
-      )}
-      <p lang="en" className="fr-model">
-        {m.form}
-      </p>
-      {lang !== 'en' && <p className="fr-tip">{m.tip}</p>}
-      <p className="rd-example">
-        <span lang="en">{m.example[0]}</span>
-        {lang !== 'en' && <span lang="ko">{m.example[1]}</span>}
-      </p>
-      {m.source && <Ref url={m.source}>예문의 근거</Ref>}
-    </aside>
-  );
-}
 function Frame({ f, index, b, lang, edit, flush, remember, Line, toast }) {
   const [practice, setPractice] = useState(() => hasPractice(f));
   const showPractice = practice || hasPractice(f);
@@ -284,10 +246,15 @@ function Original({ text, signal, conceal = false }) {
   return [...parts, quote.slice(cursor)];
 }
 
-function CollectedSentence({ entry, by, save, showEntry, hidden }) {
-  const { f, title, ref, paperId, signal, usage } = entry;
+function CollectedSentence({ entry, by, showEntry, hidden }) {
+  const { f, title, ref, paperId, signal, usage, chapter } = entry;
   const [reveal, setReveal] = useState(false);
   const visible = !hidden || reveal;
+  const label = by === 'section' ? moves[usage]?.ko : sections[chapter];
+  const inferred = chapter && !f.section;
+  const context = [
+    label, inferred && (by === 'section' ? '섹션 추정' : '추정'),
+  ].filter(Boolean).join(' · ');
   const source = [ref || title, f.page.trim() && 'p. ' + f.page.trim()].filter(Boolean).join(' · ');
   const hint = !f.cue.trim() && !signal && f.quote.trim().split(/\s+/).length > 5;
   return (
@@ -314,12 +281,7 @@ function CollectedSentence({ entry, by, save, showEntry, hidden }) {
         </button>
       )}
       <div className="fr-citation">
-        <Choices
-          f={f}
-          showRole={by === 'section' || !usage}
-          showSection={by === 'usage' || !f.section}
-          change={(patch) => save(paperId, f.id, patch)}
-        />
+        {context && <span>{context}</span>}
         <button
           type="button"
           className="fr-source"
@@ -334,15 +296,15 @@ function CollectedSentence({ entry, by, save, showEntry, hidden }) {
   );
 }
 
-export function FrameBank({ records, save, error, showEntry, openCurrent, lang }) {
+export function FrameBank({ records, error, showEntry, openCurrent, lang }) {
   const [by, setBy] = useState('usage');
   const [q, setQ] = useState('');
   const [hide, setHide] = useState(false);
-  const [example, setExample] = useState('');
   const root = useRef(null);
   const any = records.some((r) => framesOf(r.body).some(hasText));
   const chapter = by === 'section' ? sectionQuery(q) : '';
-  const groups = groupFrames(findFrames(records, '', chapter, chapter ? '' : q), by);
+  const ordered = groupFrames(findFrames(records, '', chapter, chapter ? '' : q), by);
+  const groups = hide && by === 'usage' && !q.trim() ? recallOrder(ordered) : ordered;
   function resetScroll() {
     const dialog = root.current?.closest('dialog');
     if (dialog) dialog.scrollTop = 0;
@@ -360,7 +322,7 @@ export function FrameBank({ records, save, error, showEntry, openCurrent, lang }
               ))}
             </div>
             <label className="fr-check">
-              <input type="checkbox" checked={hide} onChange={(e) => setHide(e.target.checked)} />
+              <input type="checkbox" checked={hide} onChange={(e) => { setHide(e.target.checked); resetScroll(); }} />
               표현 가리기
             </label>
             <input
@@ -373,19 +335,30 @@ export function FrameBank({ records, save, error, showEntry, openCurrent, lang }
             />
           </div>
           {error && <p role="alert">{error}</p>}
-          {groups.map(({ key, name, subtitle, items }) => (
+          {groups.map(({ key, name, subtitle, families }) => (
             <section key={by + ':' + key} className="fr-group">
               <h3>{name}{subtitle && <small>{subtitle}</small>}</h3>
-              {items.map((entry) => (
-                <CollectedSentence
-                  key={entry.paperId + ':' + entry.f.id + ':' + hide}
-                  entry={entry}
-                  by={by}
-                  save={save}
-                  showEntry={showEntry}
-                  hidden={hide}
-                />
-              ))}
+              {families.map((family, i) => {
+                const first = family[0];
+                const tip = usageHint(first, lang, hide);
+                const previous = i > 0 && usageHint(families[i - 1][0], lang, hide);
+                return (
+                  <div className="fr-family" key={first.paperId + ':' + first.f.id}>
+                    {tip && tip !== previous && (
+                      <p className="fr-hint" lang={lang === 'en' ? 'en' : 'ko'}>{tip}</p>
+                    )}
+                    {family.map((entry) => (
+                      <CollectedSentence
+                        key={entry.paperId + ':' + entry.f.id + ':' + hide}
+                        entry={entry}
+                        by={by}
+                        showEntry={showEntry}
+                        hidden={hide}
+                      />
+                    ))}
+                  </div>
+                );
+              })}
             </section>
           ))}
           {!groups.length && <p className="fr-empty">일치하는 문장이 없어요.</p>}
@@ -395,20 +368,6 @@ export function FrameBank({ records, save, error, showEntry, openCurrent, lang }
           <p>논문을 읽다가 서재의 빈 곳에 문단을 붙여넣으면 문장별로 모여요.</p>
           <button type="button" onClick={openCurrent}>이 논문에서 첫 문장 담기</button>
         </div>
-      )}
-      {!hide && (
-        <footer>
-          <select aria-label="쓰임별 예시 선택" value={example} onChange={(e) => setExample(e.target.value)}>
-            <option value="">쓰임별 예시</option>
-            {Object.entries(moves).map(([k, m]) => <option key={k} value={k}>{m.ko}</option>)}
-          </select>
-          {example && <Example lang={lang} model={sampleFor(example)} />}
-          {any && <p>본문만 보고 짐작한 섹션에는 ‘추정’이 붙어요. 직접 고른 섹션과 쓰임이 우선해요.</p>}
-          <Ref url={guidance.principles}>표현 고르기</Ref>
-          <Ref url={guidance.korean}>한국인 대학원생의 표현 사용</Ref>
-          <Ref url={guidance.engineering}>공학논문작성법</Ref>
-          <Ref url={guidance.practice}>간격을 두고 연습하기</Ref>
-        </footer>
       )}
     </div>
   );
