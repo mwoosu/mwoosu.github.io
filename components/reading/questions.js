@@ -61,7 +61,7 @@ const questionStems = {
   g1: ['This problem matters because…', '이 문제가 중요한 이유는 …'],
   g2: ['The authors’ key idea is…', '저자의 핵심 아이디어는 …'],
   g3: ['To test their approach, the authors…', '저자는 이 해법을 검증하기 위해 …'],
-  g4: ['I’d take a closer look at…', '내가 좀 더 따져 보고 싶은 건 …'],
+  g4: ['From this evidence, I can conclude that …', '이 근거로 말할 수 있는 건 …'],
   g5: ['What this study adds is…', '이 연구가 새로 보탠 건 …'],
   g6: ['If I were to build on this work, I’d…', '이 연구를 이어 간다면 …'],
   g7: ['I still wonder…', '아직 궁금한 건 …'],

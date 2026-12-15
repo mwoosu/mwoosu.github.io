@@ -95,6 +95,11 @@ test('An empty editor offers one opening for its own hint and one per source que
     assert.equal(new Set(starts).size, 11);
     for (const start of starts) assert.match(start, /^[^…]+…$/);
   }
+  const analysis = groups.find((g) => g.key === 'evidence').prompts.find((q) => q.key === 'g4');
+  assert.deepEqual(analysis.stem, [
+    'From this evidence, I can conclude that …',
+    '이 근거로 말할 수 있는 건 …',
+  ]);
   const transfer = groups.find((g) => g.key === 'transfer');
   const openQuestion = transfer.prompts.find((q) => q.key === 'g7');
   assert.deepEqual(openQuestion.stem, ['I still wonder…', '아직 궁금한 건 …']);
