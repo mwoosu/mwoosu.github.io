@@ -196,7 +196,7 @@ export const framePatch = (frames) => ({
 export const hasText = (f) =>
   [f.quote, f.pattern, f.cue, f.mine, f.before, f.reuse].some((v) => v.trim());
 export const hasPractice = (f) =>
-  !!(f.role || f.section || f.pattern || f.cue || f.mine || f.before || f.reuse);
+  !!(f.pattern || f.cue || f.mine || f.before || f.reuse);
 export const isEmpty = (f) => !hasText(f) && !f.role && !f.section && !f.page;
 export const frameName = (id, key) => 'frame.' + id + '.' + key;
 export function validFrameFocus(focus, frames) {
@@ -236,31 +236,100 @@ export function makeSlot(text, start, end) {
     end: left + 2,
   };
 }
+// Common, visible turns of phrase. Only use the match for browsing. Never fill
+// in a paper's section or change a saved quote, role, pattern, or export.
+const sectionNames = {
+  abstract: '초록', intro: '서론', related: '선행연구', model: '문제와 모형',
+  method: '연구 방법', experiment: '실험', results: '결과', discussion: '논의',
+  conclusion: '결론', appendix: '부록',
+};
+// A chapter query in the chapter view should not match another chapter just
+// because its sentence discusses a method or mentions results.
+export function sectionQuery(query) {
+  const term = query.trim().toLowerCase().replace(/\s+/g, '');
+  return Object.keys(sections).find((key) =>
+    [key, sections[key], sectionNames[key], ...(key === 'method' ? ['방법'] : [])]
+      .some((label) => term === label.toLowerCase().replace(/\s+/g, '')),
+  ) || '';
+}
+const writingOrder = ['prior', 'gap', 'aim', 'define', 'purpose', 'step', 'control', 'compare', 'result', 'interpret'];
+const keywords = {
+  prior: '관련 연구 기존 연구 문헌', gap: '연구 공백 한계 부족',
+  aim: '기여 제안 목적', define: '기호 수학 표기 가정', purpose: '목적 방법',
+  step: '반복 단계 절차', control: '통제 변수 비교 조건 고정 동일 유지',
+  compare: '비교 차이 대조 공통점', result: '실험 결과 성능 향상 감소 증가',
+  interpret: '결과 해석 한계 시사점',
+};
+// Capture only the original connective words, including "In order" when present.
+const signals = [
+  ['gap', /\b((?:it )?remains? (?:unclear|unknown|an open question) whether|little is known about|few studies have)\b/di],
+  ['purpose', /^(in order to|to)\s+[^,.;!?]{2,180},\s+(we|this (?:study|paper))\b/di],
+  ['purpose', /\b(in order to)\s+\w/di],
+  ['control', /\b(we (?:vary|varied|change|changed))\s+[^,.;!?]{1,120}\s+(while keeping|while holding)\s+[^,.;!?]{1,120}\s+(fixed|constant)\b/di],
+  ['control', /\b(while (?:keeping|holding)|we (?:keep|kept|hold|held))\s+[^,.;!?]{1,140}\s+(fixed|constant)\b/di],
+  ['define', /\b(let)\s+[^,.;!?]{1,75}\s+(denote|be the|represent)\b/di],
+  ['define', /\b(we assume that|is defined as|denotes the|under the assumption that)\b/di],
+  ['interpret', /\b((?:(?:these|our|the) (?:results|findings|observations) |this )(?:suggests?|indicates?|implies|imply) that|a limitation of|one limitation of|should be interpreted with caution)\b/di],
+  ['aim', /\b(we (?:propose|introduce|present|develop)|this (?:paper|study) (?:proposes|introduces|presents)|our (?:main )?contributions? (?:is|are))\b/di],
+  ['step', /\b(at (?:each|every) (?:iteration|step|epoch)|in each (?:iteration|step|epoch)|the procedure is repeated until)\b/di],
+  ['compare', /\b(compared (?:with|to)|in contrast to|in comparison with|differ(?:s)? (?:in|from)|unlike|whereas)\b/di],
+  ['result', /\b((?:the |our )?results (?:show|demonstrate|reveal) that|we (?:find|observe|found|observed) that|outperforms?|(?:decreased|increased|fell|rose) from)\b/di],
+  ['prior', /\b(previous (?:work|studies) (?:has|have)|prior research|previously proposed by|was first (?:proposed|introduced) by|et al\. (?:proposed|introduced|showed))\b/di],
+];
+export function phraseSignal(f) {
+  if (!f.quote?.trim()) return null;
+  const quote = f.quote.trim();
+  for (const [role, rule] of signals) {
+    if (f.role && f.role !== role) continue;
+    const match = rule.exec(quote);
+    if (match) return { role, ranges: match.indices.slice(1) };
+  }
+  return null;
+}
+
 export function findFrames(records, role = '', section = '', query = '') {
-  const terms = query.toLowerCase().trim().split(/\s+/);
-  return records.flatMap(({ id, body: b }) =>
-    framesOf(b)
-      .filter((f) => {
-        if (!hasText(f) || (role && role !== f.role) || (section && section !== f.section))
-          return false;
-        const text = [
-          b.title,
-          b.ref,
-          f.quote,
-          f.pattern,
-          f.cue,
-          f.mine,
-          f.reuse,
-          moves[f.role]?.ko,
-          moves[f.role]?.en,
-          sections[f.section],
-        ]
-          .join(' ')
-          .toLowerCase();
-        return terms.every((term) => text.includes(term));
-      })
-      .map((f) => ({ paperId: id, title: b.title, ref: b.ref, f })),
-  );
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const entries = [];
+  for (const { id: paperId, body: b } of records) {
+    for (const f of framesOf(b)) {
+      if (!hasText(f) || (section && section !== f.section)) continue;
+      const signal = phraseSignal(f);
+      const usage = f.role || signal?.role || '';
+      if (role && role !== usage) continue;
+      const text = [
+        b.title, b.ref, f.quote, f.pattern, f.cue, f.mine, f.before, f.reuse,
+        moves[usage]?.ko, moves[usage]?.en, keywords[usage],
+        sections[f.section], sectionNames[f.section],
+      ].join(' ').toLowerCase();
+      if (terms.every((term) => text.includes(term))) {
+        entries.push({ paperId, title: b.title, ref: b.ref, f, usage, signal });
+      }
+    }
+  }
+  return entries;
+}
+
+export function groupFrames(entries, by = 'usage') {
+  const chapters = by === 'section';
+  const buckets = new Map();
+  for (const entry of entries) {
+    const key = chapters ? entry.f.section : entry.usage;
+    if (!buckets.has(key)) buckets.set(key, new Map());
+    // Keep matching openings adjacent even if another paper came in between.
+    const first = entry.signal?.ranges[0];
+    const opening = first ? entry.f.quote.trim().slice(...first).toLowerCase() : '';
+    const family = entry.usage + ':' + opening;
+    const group = buckets.get(key);
+    if (!group.has(family)) group.set(family, []);
+    group.get(family).push(entry);
+  }
+  const order = chapters ? Object.keys(sections) : writingOrder;
+  return [...order, ''].filter((key) => buckets.has(key)).map((key) => ({
+    key,
+    name: chapters ? sections[key] || '섹션 미지정' : moves[key]?.ko || '쓰임 미지정',
+    subtitle: chapters ? sectionNames[key] : moves[key]?.en,
+    items: [...buckets.get(key).values()].flat(),
+  }));
 }
 export function frameSections(b) {
   return framesOf(b)

@@ -654,7 +654,7 @@ export default function Reader({
       <button className="rd-library" aria-haspopup="dialog" onClick={() => modal('library')} title={name}>
         서재
       </button>
-      <button aria-haspopup="dialog" onClick={() => modal('frames')}>문장집</button>
+      <button aria-haspopup="dialog" onClick={() => modal('frames')}>문장 모음</button>
       {pastTitle && (
         <button
           className="rd-context"
@@ -726,7 +726,7 @@ export default function Reader({
             positionKey={positionKey}
             addFrame={(quote) => {
               edit(appendFrame(b, crypto.randomUUID(), quote));
-              toast('원문과 쪽수를 문장집에 담았어요.');
+              toast('원문과 쪽수를 담았어요.');
             }}
             addQuote={({ page, text }) => {
               edit({ excerpts: [b.excerpts, page + '쪽 · ' + text].filter(Boolean).join('\n\n') });

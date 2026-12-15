@@ -275,7 +275,7 @@ export default function Paper({ src, close, addQuote, addFrame, positionKey }) {
           <span>{quote.page}쪽</span>
           {[
             [addQuote, '원문 메모'],
-            [addFrame, '문장집에 담기'],
+            [addFrame, '문장 담기'],
           ].map(([action, label]) => (
             <button
               type="button"

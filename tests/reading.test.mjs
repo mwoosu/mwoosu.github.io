@@ -249,6 +249,9 @@ import {
   validFrameFocus,
   frameSections,
   findFrames,
+  groupFrames,
+  phraseSignal,
+  sectionQuery,
   editFrame,
   makeSlot,
   appendFrame,
@@ -417,4 +420,50 @@ test('Mixed notes preserve practice and request the relevant feedback', () => {
 test('The original purpose phrase is retained in the template and practice example', () => {
   const m = sampleFor('purpose');
   for (const s of [m.excerpt, m.form, m.example[0]]) assert.match(s, /^In order to .+, we /);
+});
+
+test('Quotes from different papers are neighbors by use or section without changing any note', () => {
+  const quotes = [
+    ['In order to evaluate robustness, we rerun the experiment.', 'method'],
+    ['To compare the solvers, we fix a time limit.', 'experiment'],
+    ['In order to reduce variance, we use paired samples.', 'method'],
+    ['We vary the budget while keeping demand fixed.', 'experiment'],
+    ['A separate example.', ''],
+  ];
+  const records = quotes.map(([quote, section], i) => ({
+    id: 'paper-' + i,
+    body: { title: 'Paper ' + i, frames: [{ ...newFrame(), quote, section }] },
+  }));
+  const before = JSON.stringify(records);
+  const entries = findFrames(records);
+  const roles = groupFrames(entries);
+  assert.deepEqual(roles.map(({ key }) => key), ['purpose', 'control', '']);
+  assert.deepEqual(roles[0].items.map(({ paperId }) => paperId), ['paper-0', 'paper-2', 'paper-1']);
+  const chapters = groupFrames(entries, 'section');
+  assert.deepEqual(chapters.map(({ key }) => key), ['method', 'experiment', '']);
+  assert.equal(chapters[1].items.length, 2);
+  assert.equal(sectionQuery('연구 방법'), 'method');
+  assert.equal(sectionQuery('Methods'), 'method');
+  assert.equal(sectionQuery('방법'), 'method');
+  assert.equal(sectionQuery('조건 고정'), '');
+  assert.equal(findFrames(records, '', '', '조건 고정')[0].paperId, 'paper-3');
+  const words = entries.map(({ signal, f }) => signal?.ranges.map(([i, j]) => f.quote.slice(i, j)));
+  assert.deepEqual(words[0], ['In order to', 'we']);
+  assert.deepEqual(words[1], ['To', 'we']);
+  assert.deepEqual(words[3], ['We vary', 'while keeping', 'fixed']);
+  assert.equal(words[4], undefined);
+  assert.equal(JSON.stringify(records), before);
+  assert.equal(frameSections(records[0].body)[0].name, '문장 1');
+});
+
+test('Manual classification wins and never creates a practice assignment', () => {
+  const f = { ...newFrame(), quote: 'We propose a model for scheduling.', role: 'prior', section: 'intro' };
+  assert.equal(hasPractice(f), false);
+  assert.equal(phraseSignal(f), null);
+  assert.equal(phraseSignal({ ...f, role: '' }).role, 'aim');
+  const entries = findFrames([{ id: 'paper', body: { frames: [f] } }]);
+  assert.equal(entries[0].usage, 'prior');
+  assert.equal(groupFrames(entries, 'section')[0].name, 'Introduction');
+  assert.equal(phraseSignal({ ...newFrame(), quote: 'An unrecognized sentence.' }), null);
+  assert.equal(phraseSignal({ ...newFrame(), quote: 'In order to save time, we test two solvers.' }).role, 'purpose');
 });

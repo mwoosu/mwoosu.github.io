@@ -1389,15 +1389,6 @@ body:has(.woosu dialog[open]) {
   border-bottom: 1px solid #454545;
   word-break: normal;
 }
-.fr-bank .fr-intro p {
-  flex: 1 1 210px;
-  margin: 0;
-}
-.woosu .fr-intro button {
-  font-size: 14px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .rd-capture span {
   padding: 0 7px;
   color: #ccc;
@@ -1423,8 +1414,6 @@ body:has(.woosu dialog[open]) {
   margin: 0;
   font: 500 18px/1.6 var(--serif);
 }
-.fr-help,
-.fr-role,
 .fr-bank footer,
 .fr-top,
 .fr-entry > label {
@@ -1433,9 +1422,6 @@ body:has(.woosu dialog[open]) {
     400 14px/1.65 Arial,
     Helvetica,
     sans-serif;
-}
-.fr-help {
-  margin: 4px 0 13px;
 }
 .fr-writing button,
 .fr-writing a,
@@ -1541,74 +1527,158 @@ body:has(.woosu dialog[open]) {
 .fr-add {
   color: #111;
 }
-.woosu dialog:has(.fr-bank) {
-  width: min(640px, 94vw);
-}
-.woosu .sheet .fr-bank label.fr-check {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-weight: 400;
-  margin: 0;
-  cursor: pointer;
-}
-.woosu .sheet .fr-bank .fr-check input[type='checkbox'] {
-  width: 15px;
-  height: 15px;
-  padding: 0;
-  margin: 0;
-  accent-color: #222;
-}
-.fr-bank .fr-top {
-  margin: 12px 0;
-}
-.fr-bank .fr-meta select {
-  max-width: unset;
-}
-.fr-row,
-.fr-bank footer {
-  border-top: 1px solid var(--border);
-  padding-top: 16px;
-  margin-top: 16px;
-}
-.fr-row p {
-  margin-top: 5px;
-}
-.fr-row p[lang='en'] {
-  font-family: Georgia, serif;
-}
-.fr-row .fr-quote {
-  color: #555;
-}
-.woosu .sheet .fr-row textarea {
-  font-family: Georgia, serif;
-  field-sizing: content;
-  min-height: calc(3lh + 24px);
-  margin-top: 13px;
-}
 .woosu .sheet textarea.feedback-request {
   field-sizing: content;
   min-height: calc(3lh + 24px);
 }
-.woosu .sheet .fr-row textarea::placeholder {
-  font:
-    14px/1.55 Arial,
-    Helvetica,
-    sans-serif;
+/* Read across papers without turning each example into a new exercise. */
+.woosu dialog:has(.fr-bank) {
+  width: min(44rem, 94vw);
+  scrollbar-gutter: stable;
 }
-.fr-row .fr-source {
+.woosu dialog:has(.fr-bank) .modalHead { margin-bottom: 8px; }
+.fr-bank { container: collection / inline-size; }
+.fr-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  gap: 10px 20px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--line);
+}
+.fr-sort { display: flex; align-items: center; gap: 20px; }
+.woosu .fr-sort button {
+  color: var(--muted);
+  padding: 0;
+  font-weight: 400;
+  min-height: 46px;
+  font-size: .9375rem;
+}
+.woosu .fr-sort button:is(:hover, [aria-pressed='true']) {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 -1.5px currentColor;
+}
+.woosu .sheet .fr-bank label.fr-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+  color: #595959;
+  font-size: .875rem;
+  margin: 0 0 0 auto;
+  cursor: pointer;
+}
+.woosu .sheet .fr-bank .fr-check input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  margin: 0;
+  accent-color: #222;
+}
+.woosu .sheet .fr-bank input.fr-search[type='search'] {
+  width: 13.75rem;
+  margin: 0;
+  font: 400 .875rem/1.6 var(--sans);
+  padding: 5px 0 5px 22px;
+  border: 0;
+  border-radius: 0;
+  background: no-repeat 0 center / 16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23666' stroke-width='1.8' fill='none'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E");
+}
+.woosu .sheet .fr-bank input.fr-search:focus { box-shadow: inset 0 -1px var(--ink); }
+.woosu .fr-bank input.fr-search::placeholder { color: var(--muted); }
+@container collection (max-width: 33rem) {
+  .fr-nav { flex-wrap: wrap; gap: 3px 12px; padding-bottom: 6px; }
+  .woosu .sheet .fr-bank input.fr-search[type='search'] { width: 100%; font-size: 1rem; }
+}
+.fr-group { padding-top: 28px; }
+.fr-group + .fr-group { margin-top: 24px; border-top: 1px solid var(--line); }
+.woosu .fr-group h3 {
+  font: 600 1rem/1.5 var(--sans);
+  letter-spacing: -.02em;
+  margin: 0 0 14px;
+}
+.woosu .fr-group h3 small {
+  font-size: .875rem;
+  margin-left: .625rem;
+  letter-spacing: 0;
+}
+.fr-row + .fr-row { margin-top: 19px; }
+.fr-row { break-inside: avoid; scroll-margin-block: 6rem; }
+.woosu .fr-row .fr-concealed {
+  display: block;
+  width: 100%;
+  padding: 0;
+  color: inherit;
   text-align: left;
-  text-decoration: underline;
-  text-decoration-color: #ccc;
-  text-underline-offset: 3px;
-  padding: 3px 0 6px;
-  word-break: normal;
+  background: none;
 }
-.fr-bank footer a {
-  margin: 8px 14px 0 0;
+.fr-concealed .fr-gap { color: #636363; white-space: nowrap; }
+.fr-concealed:hover .fr-gap { color: var(--ink); text-decoration: underline; }
+.fr-row p[lang='en'], .woosu .fr-row button.fr-concealed {
+  font: 400 1.17rem/1.53 var(--serif);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.fr-original strong { font-weight: 600; }
+.fr-row .fr-meaning { font: .9375rem/1.6 var(--sans); color: #464646; }
+.fr-row p + p { margin-top: 4px; }
+.fr-row p.fr-personal, .fr-row p.fr-pattern {
+  font-size: 1.0625rem;
+  color: #454545;
+}
+.fr-row p small { font: 400 .8125rem/1.5 var(--sans); margin-right: 8px; }
+.fr-citation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  margin-top: 3px;
+  color: #646464;
+}
+.woosu .sheet .fr-bank select {
+  appearance: none;
+  field-sizing: content;
+  max-width: 100%;
+  cursor: pointer;
+  font: 400 .875rem/1.5 var(--sans);
+  color: inherit;
+  padding: 4px 17px 4px 0;
+  border: 0;
+  background: transparent url("data:image/svg+xml,%3Csvg width='11' height='7' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%23777' fill='none'/%3E%3C/svg%3E") no-repeat right 1px center;
+}
+.woosu .sheet .fr-bank select:hover { color: var(--ink); }
+.woosu .fr-row button.fr-source {
+  font: 400 .8125rem/1.6 var(--sans);
+  text-align: left;
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  min-width: 0;
+  padding: 4px 0;
+  color: var(--muted);
+}
+.woosu .fr-row button.fr-source:hover {
+  color: var(--text);
   text-decoration: underline;
   text-underline-offset: 3px;
+  background: none;
 }
+.woosu .fr-empty { margin: 30px 0; }
+.woosu .fr-empty button, .woosu .fr-row .fr-reveal {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #aaa;
+  padding-inline: 0;
+}
+.woosu .fr-empty button { margin-top: 12px; }
+.fr-bank footer { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--line); }
+.fr-bank footer > p { margin-top: 8px; }
+.fr-bank footer a { margin: 5px 14px 0 0; text-decoration: underline; text-underline-offset: 3px; }
 @container page (max-width:670px) {
   .woosu .rd-toolbar {
     gap: 0 12px;
